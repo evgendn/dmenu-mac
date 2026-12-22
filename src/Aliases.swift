@@ -125,8 +125,8 @@ final class AliasSearchService: SearchService {
     private let settings: AliasSettings
     private let fuse: Fuse
 
-    init(provider: ListProvider, settings: AliasSettings = .shared, threshold: Double = 0.4,
-         usage: UsageStore? = nil) {
+    init(provider: ListProvider, settings: AliasSettings = .shared,
+         threshold: Double = SearchService.defaultThreshold, usage: UsageStore? = nil) {
         self.provider = provider
         self.settings = settings
         self.fuse = Fuse(threshold: threshold)

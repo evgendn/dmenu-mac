@@ -66,7 +66,7 @@ The launcher does not steal focus: the app you were in stays in front and gets t
 
 The list refreshes on its own when apps are installed or removed.
 
-Results are ranked by how well they match, nudged by how often and how recently you've opened each one. Usage fades over a few weeks, so old habits drop back down. Menus piped in from scripts are never recorded.
+Fuzzy search tolerates typos: a missing, extra, or mistyped letter still finds the app. Among comparably good matches, the one you open most often ranks first; usage fades over a few weeks, so old habits drop back down. Menus piped in from scripts are never recorded.
 
 ## Aliases
 

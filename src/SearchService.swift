@@ -29,9 +29,13 @@ class SearchService {
 
     /// Most a usage history can lower a fuzzy score (0 is a perfect match), so a much
     /// better match still beats a frequently used one.
-    static let maxUsageBoost = 0.15
+    static let maxUsageBoost = 0.30
 
-    init(provider: ListProvider, threshold: Double = 0.4, usage: UsageStore? = nil) {
+    /// Fuse's own default. Loose enough that a single-letter typo still matches,
+    /// strict enough that nonsense finds nothing.
+    static let defaultThreshold = 0.6
+
+    init(provider: ListProvider, threshold: Double = defaultThreshold, usage: UsageStore? = nil) {
         self.provider = provider
         self.threshold = threshold
         self.fuse = Fuse(threshold: threshold)
@@ -84,10 +88,10 @@ class SearchService {
         return queryItems.afterMatches ? matches + queryItems.items : queryItems.items + matches
     }
 
-    /// Grows with usage but flattens out: 1 use ≈ 0.04, 7 uses ≈ 0.12, capped at maxUsageBoost.
+    /// Grows with usage but flattens out: 1 use ≈ 0.08, 7 uses ≈ 0.24, capped at maxUsageBoost.
     static func usageBoost(_ usage: Double) -> Double {
         guard usage > 0 else { return 0 }
-        return min(maxUsageBoost, 0.04 * log2(1 + usage))
+        return min(maxUsageBoost, 0.08 * log2(1 + usage))
     }
 
     private struct Ranked {

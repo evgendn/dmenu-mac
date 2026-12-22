@@ -150,4 +150,86 @@ final class SearchServiceTests: XCTestCase {
         ]))
         XCTAssertEqual(service.search(query: "Safari").first?.data as? URL, url)
     }
+
+    // MARK: - Typo Tolerance
+
+    private let typoItems = ["Safari", "System Preferences", "Calculator", "Calendar", "Music",
+                             "Activity Monitor", "Terminal", "Messages"]
+
+    private func typoService() -> SearchService {
+        SearchService(provider: MockListProvider(items: typoItems.map { ListItem(name: $0, data: nil) }))
+    }
+
+    /// Deletion, insertion and substitution each cost one bitap error: a hard gate.
+    func testSingleLetterTyposStillFindTheItem() {
+        let service = typoService()
+        let corpus: [(query: String, target: String)] = [
+            ("safri", "Safari"),
+            ("sfari", "Safari"),
+            ("safary", "Safari"),
+            ("safarri", "Safari"),
+            ("calclator", "Calculator"),
+            ("activiti monitor", "Activity Monitor"),
+            ("terminl", "Terminal"),
+            ("calendr", "Calendar"),
+            ("mesages", "Messages")
+        ]
+        for (query, target) in corpus {
+            XCTAssertEqual(service.search(query: query).first?.name, target, "query: \(query)")
+        }
+    }
+
+    /// Transpositions cost two bitap errors and are best effort per the plan. If a
+    /// fuse-swift update shifts the scores and this goes red, relax it to record the
+    /// new behaviour instead of contorting SearchService.
+    func testTranspositionTyposAreBestEffort() {
+        let service = typoService()
+        let corpus: [(query: String, target: String)] = [
+            ("safrai", "Safari"),
+            ("calcualtor", "Calculator"),
+            ("sysetm preferences", "System Preferences")
+        ]
+        for (query, target) in corpus {
+            XCTAssertEqual(service.search(query: query).first?.name, target, "query: \(query)")
+        }
+    }
+
+    // MARK: - History Ranking
+
+    func testMostUsedItemWinsAmongComparableMatches() {
+        let suite = "dmenu-mac.SearchServiceTests.history"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let calendar = ListItem(name: "Calendar", data: URL(fileURLWithPath: "/Applications/Calendar.app"))
+        let provider = MockListProvider(items: [
+            ListItem(name: "Calculator", data: URL(fileURLWithPath: "/Applications/Calculator.app")),
+            calendar
+        ])
+        let service = SearchService(provider: provider, usage: UsageStore(defaults: defaults))
+
+        // "Cal" matches both items equally well; three recorded opens decide the tie.
+        for _ in 0..<3 {
+            service.recordSelection(calendar)
+        }
+        XCTAssertEqual(service.search(query: "Cal").first?.name, "Calendar")
+    }
+
+    func testExactMatchBeatsAHeavilyUsedWorseMatch() {
+        let suite = "dmenu-mac.SearchServiceTests.history-exact"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let calculator = ListItem(name: "Calculator", data: URL(fileURLWithPath: "/Applications/Calculator.app"))
+        let provider = MockListProvider(items: [
+            calculator,
+            ListItem(name: "Calendar", data: URL(fileURLWithPath: "/Applications/Calendar.app"))
+        ])
+        let service = SearchService(provider: provider, usage: UsageStore(defaults: defaults))
+
+        // The usage boost is capped below the fuzzy gap between an exact match and a
+        // letter-scrambled one, so a heavily used Calculator cannot displace Calendar.
+        for _ in 0..<100 {
+            service.recordSelection(calculator)
+        }
+        XCTAssertEqual(service.search(query: "Calendar").first?.name, "Calendar")
+    }
 }

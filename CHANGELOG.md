@@ -2,6 +2,13 @@
 
 Notable changes to dmenu-mac, for people who use it. Every GitHub release also lists the pull requests behind it.
 
+## Unreleased
+
+### Changed
+
+- Fuzzy search tolerates typos: a missing, extra, or mistyped letter still finds the app, so `safri` opens Safari.
+- Usage history weighs more in ranking: among comparably good matches, the one you open most often comes first.
+
 ## 0.9.0
 
 Search shortcuts, aliases, usage-based ranking, and a short setup on first launch.
