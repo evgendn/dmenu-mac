@@ -11,6 +11,7 @@
 		D66851C20BDD42E7D52FFA5E /* AppearanceManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4495E166943EFC80B4418739 /* AppearanceManagerTests.swift */; };
 		40C0ED7641A162466F6F2128 /* AppearanceSettingsModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B35A88F1D079A57DED6DF8BA /* AppearanceSettingsModelTests.swift */; };
 		1CB5DF53A0FE7510D11FD27A /* ResultsViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F684904FF57E59AD2732ADF /* ResultsViewTests.swift */; };
+		7FCEF4312EFBE72000301203 /* ResultsViewVerticalLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FCEF4302EFBE72000301203 /* ResultsViewVerticalLayoutTests.swift */; };
 		4BA3124480DF4562AD5C7866 /* SearchViewControllerCommandTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EC484740A8AF74BCD6728BD /* SearchViewControllerCommandTests.swift */; };
 		CBC3E3E0E4C9001528BCCC36 /* SettingsPanesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2D26D3B3F7F04738396CC8D /* SettingsPanesTests.swift */; };
 		42312E27230649C0A82474D4 /* PipeListProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B4A6EB6FC9D42409B853E7D /* PipeListProviderTests.swift */; };
@@ -103,6 +104,7 @@
 		4495E166943EFC80B4418739 /* AppearanceManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppearanceManagerTests.swift; path = "dmenu-macTests/AppearanceManagerTests.swift"; sourceTree = "<group>"; };
 		B35A88F1D079A57DED6DF8BA /* AppearanceSettingsModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppearanceSettingsModelTests.swift; path = "dmenu-macTests/AppearanceSettingsModelTests.swift"; sourceTree = "<group>"; };
 		6F684904FF57E59AD2732ADF /* ResultsViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ResultsViewTests.swift; path = "dmenu-macTests/ResultsViewTests.swift"; sourceTree = "<group>"; };
+		7FCEF4302EFBE72000301203 /* ResultsViewVerticalLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ResultsViewVerticalLayoutTests.swift; path = "dmenu-macTests/ResultsViewVerticalLayoutTests.swift"; sourceTree = "<group>"; };
 		1EC484740A8AF74BCD6728BD /* SearchViewControllerCommandTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SearchViewControllerCommandTests.swift; path = "dmenu-macTests/SearchViewControllerCommandTests.swift"; sourceTree = "<group>"; };
 		E2D26D3B3F7F04738396CC8D /* SettingsPanesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SettingsPanesTests.swift; path = "dmenu-macTests/SettingsPanesTests.swift"; sourceTree = "<group>"; };
 		2B4A6EB6FC9D42409B853E7D /* PipeListProviderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PipeListProviderTests.swift; path = "dmenu-macTests/PipeListProviderTests.swift"; sourceTree = "<group>"; };
@@ -233,6 +235,7 @@
 				4495E166943EFC80B4418739 /* AppearanceManagerTests.swift */,
 				B35A88F1D079A57DED6DF8BA /* AppearanceSettingsModelTests.swift */,
 				6F684904FF57E59AD2732ADF /* ResultsViewTests.swift */,
+				7FCEF4302EFBE72000301203 /* ResultsViewVerticalLayoutTests.swift */,
 				1EC484740A8AF74BCD6728BD /* SearchViewControllerCommandTests.swift */,
 				E2D26D3B3F7F04738396CC8D /* SettingsPanesTests.swift */,
 				A1B2C3D4E5F6A7B8C9D0E1F3 /* SearchWindowTests.swift */,
@@ -539,6 +542,7 @@
 				D66851C20BDD42E7D52FFA5E /* AppearanceManagerTests.swift in Sources */,
 				40C0ED7641A162466F6F2128 /* AppearanceSettingsModelTests.swift in Sources */,
 				1CB5DF53A0FE7510D11FD27A /* ResultsViewTests.swift in Sources */,
+				7FCEF4312EFBE72000301203 /* ResultsViewVerticalLayoutTests.swift in Sources */,
 				4BA3124480DF4562AD5C7866 /* SearchViewControllerCommandTests.swift in Sources */,
 				CBC3E3E0E4C9001528BCCC36 /* SettingsPanesTests.swift in Sources */,
 				A1B2C3D4E5F6A7B8C9D0E1F2 /* SearchWindowTests.swift in Sources */,
