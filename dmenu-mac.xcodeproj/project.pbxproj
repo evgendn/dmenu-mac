@@ -44,6 +44,8 @@
 		7F6511FE29A61C32007D3EB3 /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = 7F6511FD29A61C32007D3EB3 /* KeyboardShortcuts */; };
 		7F90D2D226FDE2400003EC7E /* dmenu-mac in Resources */ = {isa = PBXBuildFile; fileRef = 7F90D2D126FDE2400003EC7E /* dmenu-mac */; };
 		7FCEF3DD2EF89BAE00301202 /* SearchService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FCEF3DB2EF89BAE00301202 /* SearchService.swift */; };
+		5D0A4D1E000000000000B101 /* LayoutTransliterator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D0A4D1E000000000000A101 /* LayoutTransliterator.swift */; };
+		5D0A4D1E000000000000B102 /* LayoutTransliteratorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D0A4D1E000000000000A102 /* LayoutTransliteratorTests.swift */; };
 		7F5A6E0F2F20000000000001 /* UsageStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F5A6E0F2F20000000000002 /* UsageStore.swift */; };
 		7F16C0DE2F10000000000000 /* CommandSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F16C0DE2F10000000000100 /* CommandSettings.swift */; };
 		7F16C0DE2F10000000000001 /* TerminalLauncher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F16C0DE2F10000000000101 /* TerminalLauncher.swift */; };
@@ -135,6 +137,8 @@
 		7F90D2D126FDE2400003EC7E /* dmenu-mac */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = "dmenu-mac"; sourceTree = "<group>"; };
 		7FCEF3DA2EF89BAE00301202 /* ProviderFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ProviderFactory.swift; path = src/ProviderFactory.swift; sourceTree = "<group>"; };
 		7FCEF3DB2EF89BAE00301202 /* SearchService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SearchService.swift; path = src/SearchService.swift; sourceTree = "<group>"; };
+		5D0A4D1E000000000000A101 /* LayoutTransliterator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LayoutTransliterator.swift; path = src/LayoutTransliterator.swift; sourceTree = "<group>"; };
+		5D0A4D1E000000000000A102 /* LayoutTransliteratorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LayoutTransliteratorTests.swift; path = "dmenu-macTests/LayoutTransliteratorTests.swift"; sourceTree = "<group>"; };
 		7F5A6E0F2F20000000000002 /* UsageStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = UsageStore.swift; path = src/UsageStore.swift; sourceTree = "<group>"; };
 		7F16C0DE2F10000000000100 /* CommandSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CommandSettings.swift; path = src/CommandSettings.swift; sourceTree = "<group>"; };
 		7F16C0DE2F10000000000101 /* TerminalLauncher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TerminalLauncher.swift; path = src/TerminalLauncher.swift; sourceTree = "<group>"; };
@@ -214,6 +218,7 @@
 				7FCEF3E02EF89BB900301202 /* AppListProviderTests.swift */,
 				7FCEF3E12EF89BB900301202 /* MockListProvider.swift */,
 				7FCEF3E22EF89BB900301202 /* SearchServiceTests.swift */,
+				5D0A4D1E000000000000A102 /* LayoutTransliteratorTests.swift */,
 				7F5A6E0F2F20000000000004 /* UsageStoreTests.swift */,
 				7F16C0DE2F10000000000104 /* CommandSettingsTests.swift */,
 				7F16C0DE2F10000000000105 /* TerminalLauncherTests.swift */,
@@ -283,6 +288,7 @@
 				7FCEF4202EFBE72000301202 /* AppearanceSettingsModel.swift */,
 				7FCEF3DA2EF89BAE00301202 /* ProviderFactory.swift */,
 				7FCEF3DB2EF89BAE00301202 /* SearchService.swift */,
+				5D0A4D1E000000000000A101 /* LayoutTransliterator.swift */,
 				7F5A6E0F2F20000000000002 /* UsageStore.swift */,
 				7F16C0DE2F10000000000100 /* CommandSettings.swift */,
 				7F16C0DE2F10000000000101 /* TerminalLauncher.swift */,
@@ -486,6 +492,7 @@
 				7F2CCA2E268FE37900C14B29 /* ListProvider.swift in Sources */,
 				7F6511F729A619DE007D3EB3 /* GeneralSettingsView.swift in Sources */,
 				7FCEF3DD2EF89BAE00301202 /* SearchService.swift in Sources */,
+				5D0A4D1E000000000000B101 /* LayoutTransliterator.swift in Sources */,
 				7F5A6E0F2F20000000000001 /* UsageStore.swift in Sources */,
 				7F16C0DE2F10000000000000 /* CommandSettings.swift in Sources */,
 				7F16C0DE2F10000000000001 /* TerminalLauncher.swift in Sources */,
@@ -523,6 +530,7 @@
 				7FCEF3E52EF89BB900301202 /* MockListProvider.swift in Sources */,
 				7FCEF3E62EF89BB900301202 /* SearchViewControllerTests.swift in Sources */,
 				7FCEF3E72EF89BB900301202 /* SearchServiceTests.swift in Sources */,
+				5D0A4D1E000000000000B102 /* LayoutTransliteratorTests.swift in Sources */,
 				7F5A6E0F2F20000000000003 /* UsageStoreTests.swift in Sources */,
 				7F16C0DE2F10000000000004 /* CommandSettingsTests.swift in Sources */,
 				7F16C0DE2F10000000000005 /* TerminalLauncherTests.swift in Sources */,

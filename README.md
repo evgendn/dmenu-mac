@@ -31,7 +31,7 @@ To call `dmenu-mac` from scripts, put `dmenu-mac.app/Contents/Resources/dmenu-ma
 1. Open dmenu-mac. It lives in the menu bar and waits for its hotkey.
    The first time, a short setup walks you through the hotkey, launching at login, and terminal programs. Every step can be skipped (Enter continues, Esc skips), and you can run it again from the menu bar icon with **Run Setup Again…**. It does not appear when dmenu-mac is started from a shell or a script.
 2. Press **⌘ Space** anywhere to bring up the launcher.
-3. Start typing. Matching is fuzzy and case-insensitive, so `safri` still finds Safari. Things you open often and recently rank higher, and come first before you type anything.
+3. Start typing. Matching is fuzzy and case-insensitive, so `safri` still finds Safari. Search also tolerates the wrong keyboard layout: `ыфафкш` still finds Safari, and `ntcn` finds a program named `тест`. Things you open often and recently rank higher, and come first before you type anything.
 4. Press **Enter** to open the highlighted result, or **Esc** to dismiss.
 
 Tip: dmenu-mac is best paired with Spotlight's shortcut turned off (System Settings → Keyboard → Keyboard Shortcuts → Spotlight), or pick a different hotkey in dmenu-mac's settings.

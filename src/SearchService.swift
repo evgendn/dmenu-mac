@@ -35,6 +35,10 @@ class SearchService {
     /// strict enough that nonsense finds nothing.
     static let defaultThreshold = 0.6
 
+    /// Small score penalty on matches from the layout-converted query variant, so a
+    /// direct match wins close races.
+    static let layoutMatchPenalty = 0.05
+
     init(provider: ListProvider, threshold: Double = defaultThreshold, usage: UsageStore? = nil) {
         self.provider = provider
         self.threshold = threshold
@@ -68,21 +72,31 @@ class SearchService {
         // i.e. not wrapped by another provider such as CompositeListProvider.
         let queryItems = (provider as? QueryListProvider)?.items(for: query) ?? QueryItems()
 
-        // Perform fuzzy search
-        let pattern = fuse.createPattern(from: query)
-        var scoredItems: [Ranked] = []
+        // A query may arrive in the wrong keyboard layout («ыфафкш» for «safari»), so
+        // also search the layout-converted variant.
+        let convertedQuery = LayoutTransliterator.convert(query)
+        let variants: [(query: String, penalty: Double)] = convertedQuery == query
+            ? [(query, 0)]
+            : [(query, 0), (convertedQuery, SearchService.layoutMatchPenalty)]
 
-        for item in items {
-            if let result = fuse.search(pattern, in: item.name) {
+        // Merge by the item's index in the provider (not its name — piped menus can
+        // contain duplicate lines), keeping the best score per item.
+        var bestScores: [Int: Ranked] = [:]
+        for variant in variants {
+            let pattern = fuse.createPattern(from: variant.query)
+            for (index, item) in items.enumerated() {
+                guard let result = fuse.search(pattern, in: item.name) else { continue }
                 let itemUsage = usage?.score(for: item) ?? 0
-                scoredItems.append(Ranked(item: item,
-                                          score: result.score - SearchService.usageBoost(itemUsage),
-                                          usage: itemUsage))
+                let ranked = Ranked(item: item,
+                                    score: result.score - SearchService.usageBoost(itemUsage) + variant.penalty,
+                                    usage: itemUsage)
+                if let previous = bestScores[index], previous.score <= ranked.score { continue }
+                bestScores[index] = ranked
             }
         }
 
         // Sort by score (lower is better) and return items
-        let matches = scoredItems
+        let matches = bestScores.values
             .sorted(by: SearchService.ranks)
             .map { $0.item }
         return queryItems.afterMatches ? matches + queryItems.items : queryItems.items + matches
@@ -96,7 +110,7 @@ class SearchService {
 
     private struct Ranked {
         let item: ListItem
-        /// Fuzzy score minus the usage boost; lower is better.
+        /// Fuzzy score minus the usage boost, plus the layout-variant penalty; lower is better.
         let score: Double
         let usage: Double
     }

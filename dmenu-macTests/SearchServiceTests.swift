@@ -194,6 +194,33 @@ final class SearchServiceTests: XCTestCase {
         }
     }
 
+    // MARK: - Layout Tolerance
+
+    private func layoutService(_ names: [String]) -> SearchService {
+        SearchService(provider: MockListProvider(items: names.map { ListItem(name: $0, data: nil) }))
+    }
+
+    /// A query typed in the wrong layout still finds the item.
+    func testWrongLayoutQueryFindsTheItem() {
+        let service = layoutService(typoItems)
+        XCTAssertEqual(service.search(query: "ыфафкш").first?.name, "Safari")
+    }
+
+    /// A Latin query finds a Russian-named item, and the Russian query finds it directly.
+    func testRussianNamedItemIsFoundFromBothLayouts() {
+        let service = layoutService(["тест", "Safari", "Calculator"])
+        XCTAssertEqual(service.search(query: "ntcn").first?.name, "тест")
+        XCTAssertEqual(service.search(query: "тест").first?.name, "тест")
+    }
+
+    /// A direct match outranks a converted match at comparable scores: «ыфафкш» matches
+    /// the item of that name exactly, while «Safari» only via the converted variant,
+    /// which carries the penalty.
+    func testDirectMatchOutranksConvertedMatch() {
+        let service = layoutService(["Safari", "ыфафкш"])
+        XCTAssertEqual(service.search(query: "ыфафкш").first?.name, "ыфафкш")
+    }
+
     // MARK: - History Ranking
 
     func testMostUsedItemWinsAmongComparableMatches() {

@@ -8,6 +8,7 @@ Notable changes to dmenu-mac, for people who use it. Every GitHub release also l
 
 - **Layout** setting in Settings → Appearance: results as a vertical Spotlight-style list (navigate with ↑/↓ or Ctrl J/K/N/P, vertical by default) or the classic horizontal dmenu row (Tab/→).
 - **Center** window position, now the default: the panel opens centered at about a third of the screen width instead of spanning the screen. Top and bottom positions still available.
+- Search tolerates the wrong keyboard layout: a query typed in the other layout still finds the item, so `ыфафкш` finds Safari and `ntcn` finds a program named `тест`.
 
 ### Changed
 
