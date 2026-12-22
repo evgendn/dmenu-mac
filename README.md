@@ -8,6 +8,10 @@ Press a hotkey, type a few letters, hit Enter. No Spotlight indexing, no mouse, 
 
 ![dmenu-mac demo](./demo.gif)
 
+The default vertical layout shows results as Spotlight-style rows:
+
+![Vertical layout](./vertical.png)
+
 ## Installation
 
 Requires macOS 13.5 or later.
@@ -56,6 +60,8 @@ Tip: dmenu-mac is best paired with Spotlight's shortcut turned off (System Setti
 | **⌃ Enter** | Open a new instance of the selected app |
 | **Esc** | Hide the launcher |
 | **⌘ ,** | Open Settings |
+
+In the vertical layout the arrow keys and **Ctrl J/K/N/P** replace **Tab/→** and **Shift-Tab/←**; **←**, **→** and **Tab** do nothing there. The layout itself is switched in Settings → Appearance → **Layout**.
 
 The launcher does not steal focus: the app you were in stays in front and gets the keyboard back as soon as the bar closes.
 
@@ -118,7 +124,7 @@ Open Settings with **⌘ ,** while the launcher is up, or from the menu bar icon
 - **General**: the global hotkey, **Launch at login**, and the terminal setup described above.
 - **Aliases**: short keywords for items in the list (see above).
 - **Shortcuts**: the search keywords described above. **Restore Defaults** brings back the built-in set.
-- **Appearance**: window position (top, bottom, or center — always below the menu bar and above a bottom Dock; the centered window is about 1/3 of the screen width, Spotlight-style), the list **Layout** — **Horizontal** keeps the dmenu look with results beside the field and Tab/→ + Shift-Tab/← navigation, **Vertical** (the default) shows Spotlight-style rows with ↑/↓ + Ctrl J/K/N/P navigation and a window that grows with the results before scrolling — which screen it appears on (the one with the active window, the one with the mouse pointer, or the primary screen), opacity, **Show icons** (app and System Settings icons next to their names, off by default), colors for the text, selection, and background, and the font and its size. **Reset to Defaults** undoes it all.
+- **Appearance**: window position (top, bottom, or center — always below the menu bar and above a bottom Dock; the centered window is about 1/3 of the screen width, Spotlight-style), the list **Layout** — **Horizontal** keeps the dmenu look with results beside the field and Tab/→ + Shift-Tab/← navigation, **Vertical** (the default) shows Spotlight-style rows with ↑/↓ + Ctrl J/K/N/P navigation and a window that grows with the results before scrolling — which screen it appears on (the one with the active window, the one with the mouse pointer, or the primary screen), opacity, **Show icons** (app and System Settings icons next to their names, off by default), colors for the text, selection, and background (the background color tints the panel's blurred material — clear by default, so the material shows), and the font and its size. The panel follows the system light/dark appearance; in Center it gets rounded corners, a hairline border, and a soft shadow. **Reset to Defaults** undoes it all.
 
 The menu bar icon also lets you show the launcher, run the setup again, and quit.
 

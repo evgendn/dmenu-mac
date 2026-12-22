@@ -26,6 +26,7 @@ class SearchWindow: NSPanel {
     }
 
     override func awakeFromNib() {
+        // updateMaterial owns hasShadow per position; the panel only gets a shadow in center.
         self.hasShadow = false
         self.hidesOnDeactivate = false
         self.collectionBehavior = NSWindow.CollectionBehavior.canJoinAllSpaces

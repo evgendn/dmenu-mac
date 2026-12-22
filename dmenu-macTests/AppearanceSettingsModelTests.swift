@@ -87,6 +87,20 @@ final class AppearanceSettingsModelTests: XCTestCase {
         XCTAssertEqual(model.opacityText, "40%")
     }
 
+    func testUIChangesSurviveASimulatedRelaunch() {
+        model.windowOpacity = 0.42
+        model.fontSize = 27
+        model.windowPosition = .bottom
+
+        // Under tests the shared store is a throwaway suite standing in for `UserDefaults.standard`
+        // (pinned by testProductionWiringUsesTheRealDefaults); a fresh manager reads it the way a
+        // relaunch would.
+        let relaunched = AppearanceManager()
+        XCTAssertEqual(relaunched.windowOpacity, 0.42, accuracy: 0.0001)
+        XCTAssertEqual(relaunched.fontSize, 27, accuracy: 0.0001)
+        XCTAssertEqual(relaunched.windowPosition, .bottom)
+    }
+
     func testChangingFontSizeStoresItAndNotifies() {
         let notified = expectation(forNotification: .appearanceSettingsChanged, object: nil)
         model.fontSize = 21

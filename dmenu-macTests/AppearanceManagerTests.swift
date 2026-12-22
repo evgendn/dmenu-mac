@@ -60,8 +60,25 @@ final class AppearanceManagerTests: XCTestCase {
     func testDefaultColorsWhenUnset() {
         XCTAssertEqual(manager.searchTextColor, NSColor.textColor)
         XCTAssertEqual(manager.resultsTextColor, NSColor.textColor)
-        XCTAssertEqual(manager.selectionHighlightColor, NSColor.selectedTextBackgroundColor)
-        XCTAssertEqual(manager.windowBackgroundColor, NSColor.windowBackgroundColor)
+        XCTAssertEqual(manager.selectionHighlightColor, AppearanceManager.Defaults.selectionHighlightColor)
+        XCTAssertEqual(manager.windowBackgroundColor, NSColor.clear)
+    }
+
+    func testDefaultSelectionHighlightIsNeutralTranslucentGlass() {
+        // Spotlight's selection tone: neutral translucent gray, lighter alpha in dark mode.
+        let color = AppearanceManager.Defaults.selectionHighlightColor
+        let dark = NSAppearance(named: .darkAqua)!
+        dark.performAsCurrentDrawingAppearance {
+            let resolved = color.usingColorSpace(.sRGB)
+            XCTAssertEqual(resolved?.alphaComponent ?? -1, 0.19, accuracy: 0.0001)
+            XCTAssertEqual(resolved?.redComponent ?? -1, resolved?.greenComponent ?? -2, accuracy: 0.0001)
+            XCTAssertEqual(resolved?.greenComponent ?? -1, resolved?.blueComponent ?? -2, accuracy: 0.0001)
+        }
+        let light = NSAppearance(named: .aqua)!
+        light.performAsCurrentDrawingAppearance {
+            let resolved = color.usingColorSpace(.sRGB)
+            XCTAssertEqual(resolved?.alphaComponent ?? -1, 0.07, accuracy: 0.0001)
+        }
     }
 
     func testDefaultOpacityAndFontWhenUnset() {
@@ -71,6 +88,11 @@ final class AppearanceManagerTests: XCTestCase {
     }
 
     // MARK: - Persistence
+
+    func testProductionWiringUsesTheRealDefaults() {
+        // Outside tests the manager must write the real domain, or changes stop surviving relaunch.
+        XCTAssertTrue(AppearanceManager.makeAppDefaults(testing: false) === UserDefaults.standard)
+    }
 
     func testTestsNeverWriteTheRealDefaults() {
         XCTAssertFalse(AppearanceManager.appDefaults === UserDefaults.standard)
@@ -219,10 +241,12 @@ final class AppearanceManagerTests: XCTestCase {
 
         manager.resetToDefaults()
 
+        XCTAssertNil(AppearanceManager.appDefaults.data(forKey: UserDefaults.AppearanceKeys.selectionHighlightColor),
+                     "Reset forgets the selection choice: a dynamic color cannot round-trip UserDefaults")
         XCTAssertEqual(manager.searchTextColor, NSColor.textColor)
         XCTAssertEqual(manager.resultsTextColor, NSColor.textColor)
-        XCTAssertEqual(manager.selectionHighlightColor, NSColor.selectedTextBackgroundColor)
-        XCTAssertEqual(manager.windowBackgroundColor, NSColor.windowBackgroundColor)
+        XCTAssertEqual(manager.selectionHighlightColor, AppearanceManager.Defaults.selectionHighlightColor)
+        XCTAssertEqual(manager.windowBackgroundColor, NSColor.clear)
         XCTAssertEqual(manager.windowOpacity, 0.6, accuracy: 0.0001)
         XCTAssertEqual(manager.fontName, "system")
         XCTAssertEqual(manager.fontSize, 13.0, accuracy: 0.0001)

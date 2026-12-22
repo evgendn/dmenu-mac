@@ -31,7 +31,7 @@ let kLegacyKc = "kDefaultsGlobalShortcutKeycode"
 let kLegacyMf = "kDefaultsGlobalShortcutModifiedFlags"
 
 extension KeyboardShortcuts.Name {
-    static let activateSearch = Self("activateSearchGlobalShortcut", default: .init(
+    static let activateSearch = Self("activateSearchGlobalShortcut", initial: .init(
         (UserDefaults.standard.object(forKey: kLegacyKc) != nil) ?
             KeyboardShortcuts.Key(rawValue: UserDefaults.standard.integer(forKey: kLegacyKc)):
                 .space,
@@ -74,8 +74,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func setupKeyboardShortcut() {
-        KeyboardShortcuts.onKeyUp(for: .activateSearch) { [weak self] in
-            self?.resumeApp()
+        // KeyboardShortcuts 3.x APIs are main-actor isolated; AppKit calls this on the main thread.
+        MainActor.assumeIsolated {
+            KeyboardShortcuts.onKeyUp(for: .activateSearch) { [weak self] in
+                self?.resumeApp()
+            }
         }
     }
 
@@ -135,8 +138,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if let window = controller.window {
             window.styleMask.remove(.resizable)
             window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
-            window.standardWindowButton(.miniaturizeButton)?.isHidden = true
-            window.standardWindowButton(.zoomButton)?.isHidden = true
+            // The package asks for the .preference toolbar (title in its own row above the
+            // pane buttons, the macOS 11 settings look); the current native chrome is a
+            // single unified row. The traffic-light buttons stay visible too: a settings
+            // window with one lone close button reads as a utility window, not native.
+            // The inline title is hidden because four labeled pane buttons plus a title do
+            // not fit the row (they overflow into a >> chevron); the selected toolbar item
+            // already shows the pane name, the same trade the package's segmented style makes.
+            window.toolbarStyle = .unified
+            window.titleVisibility = .hidden
         }
 
         return controller

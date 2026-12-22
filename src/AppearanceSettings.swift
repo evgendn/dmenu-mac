@@ -68,12 +68,17 @@ class AppearanceManager {
     static let shared = AppearanceManager()
 
     /// The app's defaults, or a throwaway suite under tests so they never touch the user's real settings.
-    static let appDefaults: UserDefaults = {
-        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil else { return .standard }
+    static let appDefaults: UserDefaults = makeAppDefaults(
+        testing: ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil)
+
+    /// Split out so tests can pin the defaults contract: outside tests this must be `.standard`,
+    /// or appearance changes would silently stop surviving relaunch.
+    static func makeAppDefaults(testing: Bool) -> UserDefaults {
+        guard testing else { return .standard }
         let suite = "dmenu-mac.tests.appearance"
         UserDefaults().removePersistentDomain(forName: suite)
         return UserDefaults(suiteName: suite) ?? .standard
-    }()
+    }
 
     private let defaults: UserDefaults
 
@@ -82,11 +87,18 @@ class AppearanceManager {
     }
 
     // MARK: - Default Values
-    private struct Defaults {
+    // Internal (not private) so the tests can pin the defaults by identity.
+    struct Defaults {
         static let searchTextColor = NSColor.textColor
         static let resultsTextColor = NSColor.textColor
-        static let selectionHighlightColor = NSColor.selectedTextBackgroundColor
-        static let windowBackgroundColor = NSColor.windowBackgroundColor
+        // Spotlight's selection tone: a neutral translucent glass card with light and dark
+        // variants, not the warm system selection gray.
+        static let selectionHighlightColor = NSColor(name: nil) { appearance in
+            let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            return dark ? NSColor(white: 1, alpha: 0.19) : NSColor(white: 0, alpha: 0.07)
+        }
+        // Clear: the material provides the background, a chosen color tints it.
+        static let windowBackgroundColor = NSColor.clear
         static let windowOpacity: CGFloat = 0.6
         static let fontName = "system"
         static let fontSize: CGFloat = 13.0
@@ -205,7 +217,11 @@ class AppearanceManager {
     func resetToDefaults() {
         searchTextColor = Defaults.searchTextColor
         resultsTextColor = Defaults.resultsTextColor
-        selectionHighlightColor = Defaults.selectionHighlightColor
+        // Dynamic colors do not survive UserDefaults: the archived form keeps only a
+        // per-process name plus a static fallback, so after relaunch the dark variant
+        // would be lost. Reset means "forget the choice": drop the key and let the
+        // getter fall back to the dynamic default.
+        defaults.removeObject(forKey: UserDefaults.AppearanceKeys.selectionHighlightColor)
         windowBackgroundColor = Defaults.windowBackgroundColor
         windowOpacity = Defaults.windowOpacity
         fontName = Defaults.fontName

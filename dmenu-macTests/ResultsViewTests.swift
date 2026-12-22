@@ -130,6 +130,14 @@ final class ResultsViewTests: XCTestCase {
         XCTAssertEqual(view.selectedRect.maxX, view.frame.width, accuracy: 0.0001)
     }
 
+    func testHorizontalHighlightCoversTextHeight() {
+        view.list = items("a")
+        let textHeight = ("a" as NSString).size(withAttributes: [.font: AppearanceManager.shared.currentFont]).height
+
+        XCTAssertGreaterThanOrEqual(view.selectedRect.height, textHeight,
+                                    "The card must surround the text, not shrink inside it")
+    }
+
     func testInvalidateLayoutRemeasuresItems() {
         view.list = items("a")
         let widthBefore = view.frame.width
@@ -343,6 +351,19 @@ extension ResultsViewTests {
         }
     }
 
+    func testRevealRectIsRowBandSoWrapsRestAtDocumentEdges() {
+        withListLayout(.vertical) {
+            view.list = items("a", "b", "c")
+            // The reveal rect spans the full row band, so minimal reveal keeps the card one
+            // inset inside the clip edge and the document-edge clamps park first/last rows
+            // at the resting offsets instead of leaving them flush with a clip edge.
+            XCTAssertEqual(view.revealRect(at: 0).minY, 0, accuracy: 0.0001)
+            XCTAssertEqual(view.revealRect(at: 1).minY, ResultsView.rowHeight, accuracy: 0.0001)
+            XCTAssertEqual(view.revealRect(at: 1).maxY, 2 * ResultsView.rowHeight, accuracy: 0.0001)
+            XCTAssertEqual(view.revealRect(at: 2).maxY, 3 * ResultsView.rowHeight, accuracy: 0.0001)
+        }
+    }
+
     func testVerticalSelectedRectMovesDownOneRow() {
         withListLayout(.vertical) {
             view.list = items("a", "b", "c")
@@ -350,10 +371,12 @@ extension ResultsViewTests {
             view.selectedIndex = 1
             let secondRect = view.selectedRect
 
-            XCTAssertEqual(firstRect.minY, 0, accuracy: 0.0001, "Row 0 sits at the top (flipped)")
-            XCTAssertEqual(secondRect.minY, ResultsView.rowHeight, accuracy: 0.0001)
-            XCTAssertEqual(secondRect.maxY, 2 * ResultsView.rowHeight, accuracy: 0.0001)
-            XCTAssertEqual(secondRect.width, view.bounds.width - 2 * view.rectFillPadding, accuracy: 0.0001)
+            let inset = ResultsView.highlightVerticalInset
+            XCTAssertEqual(firstRect.minY, inset, accuracy: 0.0001, "Row 0 sits at the top (flipped)")
+            XCTAssertEqual(secondRect.minY, ResultsView.rowHeight + inset, accuracy: 0.0001)
+            XCTAssertEqual(secondRect.maxY, 2 * ResultsView.rowHeight - inset, accuracy: 0.0001)
+            XCTAssertEqual(secondRect.width,
+                           view.bounds.width - 2 * ResultsView.highlightHorizontalInset, accuracy: 0.0001)
         }
     }
 

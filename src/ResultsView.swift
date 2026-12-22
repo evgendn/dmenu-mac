@@ -25,7 +25,15 @@ class ResultsView: NSView {
     let itemSpacing: CGFloat = 10
     let iconSpacing: CGFloat = 4
     /// Height of one result row in vertical mode; the horizontal bar is the same height.
-    static let rowHeight: CGFloat = 31
+    static let rowHeight: CGFloat = 36
+    /// Corner radius of the rounded selection highlight.
+    static let highlightCornerRadius: CGFloat = 6
+    /// Insets of the vertical-mode highlight inside its row: a card, not a full-width band.
+    static let highlightHorizontalInset: CGFloat = 4
+    static let highlightVerticalInset: CGFloat = 3
+    /// Clip inset under the vertical list: the scroll view stops this far short of the panel
+    /// bottom, so the last card keeps air there scrolled or not.
+    static let verticalListBottomPadding: CGFloat = 8
     private let appearanceManager = AppearanceManager.shared
     private(set) var resultsList: [ListItem] = []
 
@@ -63,8 +71,17 @@ class ResultsView: NSView {
             selectedIndexValue = newValue
             setNeedsDisplay(highlightRect(at: previous))
             setNeedsDisplay(highlightRect(at: newValue))
-            scrollToVisible(selectedRect)
+            scrollToVisible(revealRect(at: newValue))
         }
+    }
+
+    /// Rect the clip scrolls to make a row visible: the row band around the highlight. The
+    /// band is the highlight grown by the highlight insets, so minimal reveal leaves the card
+    /// one inset inside the clip edge, and the document-edge clamps park the first and last
+    /// rows at the resting offsets — wrapping no longer shifts the container against the panel.
+    func revealRect(at index: Int) -> NSRect {
+        return highlightRect(at: index).insetBy(dx: -Self.highlightHorizontalInset,
+                                                dy: -Self.highlightVerticalInset)
     }
 
     var list: [ListItem] {
@@ -135,6 +152,7 @@ class ResultsView: NSView {
 
         if isVerticalLayout {
             // One row per item; the document spans the clip's width and grows with the rows.
+            // The bottom air lives in the clip inset (see layoutContent), not in the document.
             let width = enclosingScrollView?.contentView.bounds.width ?? frame.width
             setFrameSize(NSSize(width: width, height: CGFloat(drawList.count) * Self.rowHeight))
         } else {
@@ -145,7 +163,7 @@ class ResultsView: NSView {
             setFrameSize(NSSize(width: textX - itemSpacing + rectFillPadding, height: height))
         }
         needsDisplay = true
-        scrollToVisible(selectedRect)
+        scrollToVisible(revealRect(at: selectedIndexValue))
     }
 
     /// Icon (if any) plus text of one item.
@@ -164,12 +182,18 @@ class ResultsView: NSView {
             return NSRect()
         }
         if isVerticalLayout {
-            // The whole row highlights, Spotlight-style; neighbouring rows touch, so the
-            // culling below stays unambiguous.
-            return NSRect(x: rectFillPadding, y: CGFloat(index) * Self.rowHeight,
-                          width: bounds.width - 2 * rectFillPadding, height: Self.rowHeight)
+            // A rounded card inset inside the row, Spotlight-style; rows keep their fixed
+            // height, so the culling below stays unambiguous.
+            return NSRect(x: Self.highlightHorizontalInset,
+                          y: CGFloat(index) * Self.rowHeight + Self.highlightVerticalInset,
+                          width: bounds.width - 2 * Self.highlightHorizontalInset,
+                          height: Self.rowHeight - 2 * Self.highlightVerticalInset)
         }
-        return contentRect(at: index).insetBy(dx: -rectFillPadding, dy: -rectFillPadding)
+        // Expand by up to rectFillPadding, capped so the card keeps highlightVerticalInset
+        // of air from the bar edges; fonts taller than the bar get no air (pre-existing edge).
+        let insetY = min(rectFillPadding,
+                         max(0, (bounds.height - itemSizes[index].height) / 2 - Self.highlightVerticalInset))
+        return contentRect(at: index).insetBy(dx: -rectFillPadding, dy: -insetY)
     }
 
     /// Indices of the items whose highlight rect overlaps `rect` (touching edges don't count,
@@ -224,7 +248,8 @@ class ResultsView: NSView {
         for i in visibleRange(in: dirtyRect) {
             if selectedIndexValue == i {
                 appearanceManager.selectionHighlightColor.setFill()
-                highlightRect(at: i).fill()
+                NSBezierPath(roundedRect: highlightRect(at: i),
+                             xRadius: Self.highlightCornerRadius, yRadius: Self.highlightCornerRadius).fill()
             }
 
             var textRect = contentRect(at: i)

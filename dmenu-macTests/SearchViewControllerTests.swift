@@ -55,13 +55,16 @@ final class SearchViewControllerTests: XCTestCase {
 
     func testVerticalContentHeightIsFieldRowPlusResultRows() {
         XCTAssertEqual(SearchViewController.verticalContentHeight(rows: 3),
-                       4 * ResultsView.rowHeight, accuracy: 0.0001)
+                       3 * ResultsView.rowHeight + SearchViewController.fieldRowHeight
+                           + SearchViewController.queryListGap
+                           + ResultsView.verticalListBottomPadding, accuracy: 0.0001)
     }
 
     func testVerticalContentHeightCapsAtMaxRows() {
         let capped = SearchViewController.verticalContentHeight(rows: SearchViewController.maxVisibleRows)
-        XCTAssertEqual(capped, CGFloat(SearchViewController.maxVisibleRows + 1) * ResultsView.rowHeight,
-                       accuracy: 0.0001)
+        XCTAssertEqual(capped, CGFloat(SearchViewController.maxVisibleRows) * ResultsView.rowHeight
+                       + SearchViewController.fieldRowHeight + SearchViewController.queryListGap
+                       + ResultsView.verticalListBottomPadding, accuracy: 0.0001)
         XCTAssertEqual(SearchViewController.verticalContentHeight(rows: 100), capped, accuracy: 0.0001)
     }
 

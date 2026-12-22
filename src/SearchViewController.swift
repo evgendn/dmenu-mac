@@ -21,8 +21,9 @@ import KeyboardShortcuts
 
 class SearchViewController: NSViewController, NSTextFieldDelegate, NSWindowDelegate {
 
-    @IBOutlet fileprivate var searchText: InputField!
-    @IBOutlet fileprivate var resultsText: ResultsView!
+    // Internal (not fileprivate) so the query-row extension can position them.
+    @IBOutlet var searchText: InputField!
+    @IBOutlet var resultsText: ResultsView!
     var listProvider: ListProvider?
     var searchService: SearchService?
     var promptValue = ""
@@ -32,7 +33,16 @@ class SearchViewController: NSViewController, NSTextFieldDelegate, NSWindowDeleg
     var windowPositionOverride: WindowPosition?
     /// Screen index from the command line; takes precedence over the Appearance setting.
     var monitorOverride: Int?
-    private let appearanceManager = AppearanceManager.shared
+    // Not private: SearchViewController+Material.swift reads them from an extension there.
+    let appearanceManager = AppearanceManager.shared
+    /// Blurred material container behind the content, installed on the first layout pass.
+    var materialView: NSVisualEffectView?
+    /// Tint overlay above the material, carrying the user's background color and border.
+    var tintView: NSView?
+    /// Magnifier glyph left of the query field, Spotlight-style.
+    var searchGlyphView: NSImageView?
+    /// Hairline between the query row and the results.
+    var querySeparatorView: NSView?
 
     /// Result rows shown before the vertical list scrolls instead of the window growing.
     static let maxVisibleRows = 8
@@ -47,6 +57,8 @@ class SearchViewController: NSViewController, NSTextFieldDelegate, NSWindowDeleg
     override func viewDidLoad() {
         super.viewDidLoad()
         searchText.delegate = self
+
+        installQueryRowDecoration()
 
         DistributedNotificationCenter.default.addObserver(
             self,
@@ -122,11 +134,12 @@ class SearchViewController: NSViewController, NSTextFieldDelegate, NSWindowDeleg
     }
 
     func updateColors() {
-        guard let window = NSApp.windows.first else { return }
+        guard let window = view.window else { return }
 
         window.isOpaque = false
-        window.backgroundColor = appearanceManager.windowBackgroundColor
-            .withAlphaComponent(appearanceManager.windowOpacity)
+        // The material container paints the background; the user's color tints it (updateMaterial).
+        window.backgroundColor = .clear
+        updateMaterial()
         searchText.textColor = appearanceManager.searchTextColor
 
         // Update field editor if searchText is currently being edited
@@ -135,6 +148,8 @@ class SearchViewController: NSViewController, NSTextFieldDelegate, NSWindowDeleg
         }
 
         updatePlaceholder()
+        searchGlyphView?.contentTintColor = NSColor.secondaryLabelColor
+        querySeparatorView?.layer?.backgroundColor = NSColor.separatorColor.cgColor
         resultsText.needsDisplay = true
     }
 
@@ -187,25 +202,10 @@ class SearchViewController: NSViewController, NSTextFieldDelegate, NSWindowDeleg
         searchText.onMoveSelection = navigationHandler()
     }
 
-    /// Positions field and results for the current layout: horizontal keeps the storyboard
-    /// geometry (field left, results beside it), vertical stacks the field above the list.
-    private func layoutContent(vertical: Bool) {
-        let width = view.bounds.width
-        let height = view.bounds.height
-        let rowHeight = ResultsView.rowHeight
-        if vertical {
-            searchText.frame = NSRect(x: 10, y: height - rowHeight, width: width - 20, height: rowHeight)
-            resultsText.enclosingScrollView?.frame =
-                NSRect(x: 10, y: 0, width: width - 20, height: height - rowHeight)
-        } else {
-            searchText.frame = NSRect(x: 10, y: 0, width: 150, height: rowHeight)
-            resultsText.enclosingScrollView?.frame = NSRect(x: 174, y: 0, width: width - 174, height: rowHeight)
-        }
-    }
-
     override func viewDidLayout() {
         super.viewDidLayout()
         layoutContent(vertical: listLayout == .vertical)
+        updateMaterial()
         // On first show the window attaches after viewDidLoad, so sync its height with the
         // results here; repeated calls settle because the height depends only on the list.
         updateResultsHeight()
@@ -219,19 +219,6 @@ class SearchViewController: NSViewController, NSTextFieldDelegate, NSWindowDeleg
             ? Self.verticalContentHeight(rows: resultsText.list.isEmpty ? 1 : resultsText.list.count)
             : ResultsView.rowHeight
         window.setContentSize(NSSize(width: window.frame.width, height: height))
-    }
-
-    /// Vertical mode only: re-anchor the window after the results changed its height.
-    /// The isViewLoaded check keeps `view.window` from loading the view prematurely.
-    private func updateResultsHeight() {
-        guard isViewLoaded, listLayout == .vertical else { return }
-        updateWindowHeight()
-        updatePosition()
-    }
-
-    /// Window content height in vertical mode: the field row plus the result rows, capped.
-    static func verticalContentHeight(rows: Int) -> CGFloat {
-        ResultsView.rowHeight * (CGFloat(min(rows, maxVisibleRows)) + 1)
     }
 
     @objc func windowDidResignKey(_ notification: Notification) {
@@ -344,6 +331,38 @@ class SearchViewController: NSViewController, NSTextFieldDelegate, NSWindowDeleg
         } else if promptValue == "" {
             view.window?.orderOut(nil)
         }
+    }
+}
+
+// SwiftLint's type_body_length ignores extensions, so the layout constants and the window
+// height math live here too.
+extension SearchViewController {
+    /// Extra air around the search field row in vertical mode, Spotlight-like.
+    static let fieldRowPadding: CGFloat = 8
+
+    /// Height of the field row in vertical mode: one result row plus the extra padding.
+    static let fieldRowHeight: CGFloat = ResultsView.rowHeight + fieldRowPadding
+
+    /// Band between the query row and the clip top; the hairline occupies its top 1pt.
+    /// Together with the card's vertical inset it leaves 12pt of air from the separator's
+    /// bottom edge to the first card, Spotlight-like; less and the first card reads as part
+    /// of the field row.
+    static let queryListGap: CGFloat = 10
+
+    /// Window content height in vertical mode: the field row plus the result rows (capped)
+    /// plus the separator-to-list gap and the bottom padding, so the last card keeps air
+    /// from the panel bottom.
+    static func verticalContentHeight(rows: Int) -> CGFloat {
+        ResultsView.rowHeight * CGFloat(min(rows, maxVisibleRows)) + fieldRowHeight
+            + queryListGap + ResultsView.verticalListBottomPadding
+    }
+
+    /// Vertical mode only: re-anchor the window after the results changed its height.
+    /// The isViewLoaded check keeps `view.window` from loading the view prematurely.
+    private func updateResultsHeight() {
+        guard isViewLoaded, listLayout == .vertical else { return }
+        updateWindowHeight()
+        updatePosition()
     }
 }
 
