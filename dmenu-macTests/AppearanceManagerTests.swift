@@ -125,8 +125,8 @@ final class AppearanceManagerTests: XCTestCase {
         XCTAssertEqual(manager.searchTextColor, NSColor.textColor)
     }
 
-    func testWindowPositionDefaultsToTop() {
-        XCTAssertEqual(manager.windowPosition, .top)
+    func testWindowPositionDefaultsToCenter() {
+        XCTAssertEqual(manager.windowPosition, .center)
     }
 
     func testWindowPositionRoundTrip() {
@@ -136,7 +136,7 @@ final class AppearanceManagerTests: XCTestCase {
 
     func testUnknownWindowPositionFallsBackToDefault() {
         AppearanceManager.appDefaults.set("sideways", forKey: UserDefaults.AppearanceKeys.windowPosition)
-        XCTAssertEqual(manager.windowPosition, .top)
+        XCTAssertEqual(manager.windowPosition, .center)
     }
 
     func testScreenSelectionDefaultsToActiveWindow() {
@@ -210,7 +210,7 @@ final class AppearanceManagerTests: XCTestCase {
         XCTAssertEqual(manager.windowOpacity, 0.6, accuracy: 0.0001)
         XCTAssertEqual(manager.fontName, "system")
         XCTAssertEqual(manager.fontSize, 13.0, accuracy: 0.0001)
-        XCTAssertEqual(manager.windowPosition, .top)
+        XCTAssertEqual(manager.windowPosition, .center)
         XCTAssertEqual(manager.screenSelection, .activeWindow)
         XCTAssertFalse(manager.showIcons)
     }

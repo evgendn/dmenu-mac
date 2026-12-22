@@ -116,7 +116,7 @@ Open Settings with **⌘ ,** while the launcher is up, or from the menu bar icon
 - **General**: the global hotkey, **Launch at login**, and the terminal setup described above.
 - **Aliases**: short keywords for items in the list (see above).
 - **Shortcuts**: the search keywords described above. **Restore Defaults** brings back the built-in set.
-- **Appearance**: bar position (top or bottom of the screen), which screen it appears on (the one with the active window, the one with the mouse pointer, or the primary screen; the bar spans the full width, below the menu bar and above a bottom Dock), opacity, **Show icons** (app and System Settings icons next to their names, off by default), colors for the text, selection, and background, and the font and its size. **Reset to Defaults** undoes it all.
+- **Appearance**: window position (top, bottom, or center — always below the menu bar and above a bottom Dock; the centered window is about 1/3 of the screen width, Spotlight-style), which screen it appears on (the one with the active window, the one with the mouse pointer, or the primary screen), opacity, **Show icons** (app and System Settings icons next to their names, off by default), colors for the text, selection, and background, and the font and its size. **Reset to Defaults** undoes it all.
 
 The menu bar icon also lets you show the launcher, run the setup again, and quit.
 

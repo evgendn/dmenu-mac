@@ -55,6 +55,12 @@ final class SearchWindowTests: XCTestCase {
         XCTAssertEqual(frame, NSRect(x: 1440, y: -200, width: 1920, height: 30))
     }
 
+    func testCenterFrameIsOneThirdWidthAndCentered() {
+        let frame = SearchWindow.frame(for: .center, in: screenFrame, height: 30)
+        // Width 1920 / 3 = 640, centered in the 1920x1080 area at y = -200.
+        XCTAssertEqual(frame, NSRect(x: 2080, y: 325, width: 640, height: 30))
+    }
+
     func testBarAreaKeepsFullWidthButSkipsMenuBarAndBottomDock() {
         struct Screen: ScreenDescribing {
             let frame = NSRect(x: 1440, y: -200, width: 1920, height: 1080)

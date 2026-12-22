@@ -36,11 +36,13 @@ extension UserDefaults {
 enum WindowPosition: String, CaseIterable {
     case top
     case bottom
+    case center
 
     var title: String {
         switch self {
         case .top: return "Top"
         case .bottom: return "Bottom"
+        case .center: return "Center"
         }
     }
 }
@@ -72,7 +74,7 @@ class AppearanceManager {
         static let windowOpacity: CGFloat = 0.6
         static let fontName = "system"
         static let fontSize: CGFloat = 13.0
-        static let windowPosition = WindowPosition.top
+        static let windowPosition = WindowPosition.center
         static let screenSelection = ScreenSelection.activeWindow
         static let showIcons = false
     }

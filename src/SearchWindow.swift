@@ -29,8 +29,8 @@ class SearchWindow: NSPanel {
         self.hasShadow = false
         self.hidesOnDeactivate = false
         self.collectionBehavior = NSWindow.CollectionBehavior.canJoinAllSpaces
-        // Stay above a Dock on the side, which the full-width bar overlaps, but below the
-        // menu bar. The bar is placed between the menu bar and a bottom Dock (see barArea).
+        // Stay above a side Dock, which the full-width top/bottom bar overlaps, but below
+        // the menu bar. The window sits between the menu bar and a bottom Dock (see barArea).
         self.level = NSWindow.Level(rawValue: NSWindow.Level.dock.rawValue + 1)
         updatePosition()
     }
@@ -49,27 +49,35 @@ class SearchWindow: NSPanel {
     }
 
     /**
-     * The screen's full width, between the menu bar and a bottom Dock. A Dock on the side
-     * doesn't narrow the bar, since the window level keeps the bar above it.
+     * The screen's full width, between the menu bar and a bottom Dock. A centered window is
+     * centered within this area. A Dock on the side doesn't narrow the area, since the
+     * window level keeps the window above it.
      */
     static func barArea(of screen: ScreenDescribing) -> NSRect {
         let visible = screen.visibleFrame
         return NSRect(x: screen.frame.minX, y: visible.minY, width: screen.frame.width, height: visible.height)
     }
 
+    /// Fraction of the screen width a centered window takes; bump to 0.25 for a narrower look.
+    private static let centerWidthFraction: CGFloat = 1.0 / 3.0
+
     /**
-     * Full-width bar frame of the given height, pinned to `position` within `screenFrame`.
+     * Frame of the given height within `screenFrame`: a full-width bar pinned to the top or
+     * bottom edge, or for `.center` a window ~1/3 of the screen width, centered.
      */
     static func frame(for position: WindowPosition, in screenFrame: NSRect, height: CGFloat) -> NSRect {
-        let originY: CGFloat
         switch position {
         case .top:
-            originY = screenFrame.maxY - height
+            return NSRect(x: screenFrame.minX, y: screenFrame.maxY - height,
+                          width: screenFrame.width, height: height)
         case .bottom:
-            originY = screenFrame.minY
+            return NSRect(x: screenFrame.minX, y: screenFrame.minY,
+                          width: screenFrame.width, height: height)
+        case .center:
+            let width = screenFrame.width * centerWidthFraction
+            return NSRect(x: screenFrame.midX - width / 2, y: screenFrame.midY - height / 2,
+                          width: width, height: height)
         }
-
-        return NSRect(x: screenFrame.minX, y: originY, width: screenFrame.width, height: height)
     }
 
     // The app has no main menu (LSUIElement), so handle Cmd-, here to open Settings.

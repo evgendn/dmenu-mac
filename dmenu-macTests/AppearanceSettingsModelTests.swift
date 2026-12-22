@@ -152,7 +152,7 @@ final class AppearanceSettingsModelTests: XCTestCase {
         XCTAssertEqual(manager.windowOpacity, 0.6, accuracy: 0.0001)
         XCTAssertEqual(model.opacityText, "60%")
         XCTAssertEqual(model.fontSizeText, "13 pt")
-        XCTAssertEqual(model.windowPosition, .top)
+        XCTAssertEqual(model.windowPosition, .center)
         XCTAssertEqual(model.screenSelection, .activeWindow)
     }
 
