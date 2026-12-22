@@ -51,6 +51,20 @@ final class SearchViewControllerTests: XCTestCase {
         XCTAssertEqual(viewController.windowPosition, .bottom)
     }
 
+    // MARK: - Vertical window height
+
+    func testVerticalContentHeightIsFieldRowPlusResultRows() {
+        XCTAssertEqual(SearchViewController.verticalContentHeight(rows: 3),
+                       4 * ResultsView.rowHeight, accuracy: 0.0001)
+    }
+
+    func testVerticalContentHeightCapsAtMaxRows() {
+        let capped = SearchViewController.verticalContentHeight(rows: SearchViewController.maxVisibleRows)
+        XCTAssertEqual(capped, CGFloat(SearchViewController.maxVisibleRows + 1) * ResultsView.rowHeight,
+                       accuracy: 0.0001)
+        XCTAssertEqual(SearchViewController.verticalContentHeight(rows: 100), capped, accuracy: 0.0001)
+    }
+
     // MARK: - Memory Management Tests
 
     func testViewControllerRemovesObserverOnDeinit() {

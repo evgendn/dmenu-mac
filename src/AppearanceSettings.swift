@@ -29,6 +29,7 @@ extension UserDefaults {
         static let windowPosition = "appearance.windowPosition"
         static let screenSelection = "appearance.screenSelection"
         static let showIcons = "appearance.showIcons"
+        static let listLayout = "appearance.listLayout"
     }
 }
 
@@ -43,6 +44,21 @@ enum WindowPosition: String, CaseIterable {
         case .top: return "Top"
         case .bottom: return "Bottom"
         case .center: return "Center"
+        }
+    }
+}
+
+// MARK: - List Layout
+/// How results are presented: one horizontal row beside the field (dmenu-style) or one
+/// row per result (Spotlight-style). Layout and navigation keys switch together.
+enum ListLayout: String, CaseIterable {
+    case horizontal
+    case vertical
+
+    var title: String {
+        switch self {
+        case .horizontal: return "Horizontal"
+        case .vertical: return "Vertical"
         }
     }
 }
@@ -77,6 +93,7 @@ class AppearanceManager {
         static let windowPosition = WindowPosition.center
         static let screenSelection = ScreenSelection.activeWindow
         static let showIcons = false
+        static let listLayout = ListLayout.vertical
     }
 
     // MARK: - Color Properties
@@ -162,6 +179,14 @@ class AppearanceManager {
         set { defaults.set(newValue, forKey: UserDefaults.AppearanceKeys.showIcons) }
     }
 
+    var listLayout: ListLayout {
+        get {
+            defaults.string(forKey: UserDefaults.AppearanceKeys.listLayout)
+                .flatMap(ListLayout.init(rawValue:)) ?? Defaults.listLayout
+        }
+        set { defaults.set(newValue.rawValue, forKey: UserDefaults.AppearanceKeys.listLayout) }
+    }
+
     // MARK: - Helper Methods
     private func colorForKey(_ key: String) -> NSColor? {
         guard let data = defaults.data(forKey: key) else { return nil }
@@ -188,6 +213,7 @@ class AppearanceManager {
         windowPosition = Defaults.windowPosition
         screenSelection = Defaults.screenSelection
         showIcons = Defaults.showIcons
+        listLayout = Defaults.listLayout
     }
 }
 

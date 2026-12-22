@@ -1,3 +1,4 @@
+import Carbon
 import XCTest
 @testable import dmenu_mac
 
@@ -7,9 +8,15 @@ final class SearchViewControllerCommandTests: XCTestCase {
     var mockProvider: MockListProvider!
     var searchText: InputField!
     var resultsView: ResultsView!
+    private var snapshot: AppearanceDefaultsSnapshot!
 
     override func setUp() {
         super.setUp()
+        snapshot = AppearanceDefaultsSnapshot()
+        AppearanceDefaultsSnapshot.clear()
+        // Most tests below exercise the horizontal layout (original dmenu keys: Tab/→
+        // navigate; ↑/↓ and ctrl+j/k/n/p are inert).
+        AppearanceManager.shared.listLayout = .horizontal
         mockProvider = MockListProvider(items: [
             ListItem(name: "Safari", data: nil),
             ListItem(name: "Calculator", data: nil),
@@ -33,12 +40,39 @@ final class SearchViewControllerCommandTests: XCTestCase {
         mockProvider = nil
         searchText = nil
         resultsView = nil
+        snapshot.restore()
         super.tearDown()
     }
 
     @discardableResult
     private func send(_ selector: Selector) -> Bool {
         viewController.control(NSTextField(), textView: NSTextView(), doCommandBy: selector)
+    }
+
+    private func withListLayout(_ layout: ListLayout, _ body: () -> Void) {
+        let defaults = AppearanceManager.appDefaults
+        let key = UserDefaults.AppearanceKeys.listLayout
+        let saved = defaults.object(forKey: key)
+        defer {
+            if let saved = saved {
+                defaults.set(saved, forKey: key)
+            } else {
+                defaults.removeObject(forKey: key)
+            }
+        }
+        AppearanceManager.shared.listLayout = layout
+        body()
+    }
+
+    /// Wires the field's navigation closure the way `applyLayout` does per layout.
+    private func installNavigation() {
+        searchText.onMoveSelection = viewController.navigationHandler()
+    }
+
+    private func ctrlKey(_ keyCode: Int) -> NSEvent {
+        NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .control, timestamp: 0,
+                         windowNumber: 0, context: nil, characters: "", charactersIgnoringModifiers: "",
+                         isARepeat: false, keyCode: UInt16(keyCode))!
     }
 
     private func type(_ text: String) {
@@ -78,48 +112,57 @@ final class SearchViewControllerCommandTests: XCTestCase {
         XCTAssertEqual(searchText.stringValue, "prompt")
     }
 
-    // MARK: - Navigation
+    // MARK: - Navigation (horizontal: original dmenu keys)
 
-    func testMoveRightAdvancesSelection() {
-        XCTAssertTrue(send(#selector(NSResponder.moveRight(_:))))
-        XCTAssertEqual(resultsView.selectedIndex, 1)
-    }
-
-    func testInsertTabActsLikeMoveRight() {
+    func testTabAdvancesSelection() {
         XCTAssertTrue(send(#selector(NSResponder.insertTab(_:))))
         XCTAssertEqual(resultsView.selectedIndex, 1)
     }
 
-    func testMoveRightWrapsToFirstItem() {
-        resultsView.selectedIndex = 2
-        send(#selector(NSResponder.moveRight(_:)))
-        XCTAssertEqual(resultsView.selectedIndex, 0)
-    }
-
-    func testMoveLeftWrapsToLastItem() {
-        XCTAssertTrue(send(#selector(NSResponder.moveLeft(_:))))
+    func testBacktabWrapsToLastItem() {
+        XCTAssertTrue(send(#selector(NSResponder.insertBacktab(_:))))
         XCTAssertEqual(resultsView.selectedIndex, 2)
     }
 
-    func testInsertBacktabActsLikeMoveLeft() {
+    func testTabWrapsToFirstItem() {
         resultsView.selectedIndex = 2
-        XCTAssertTrue(send(#selector(NSResponder.insertBacktab(_:))))
+        send(#selector(NSResponder.insertTab(_:)))
+        XCTAssertEqual(resultsView.selectedIndex, 0)
+    }
+
+    func testArrowRightNavigatesAndLeftMovesBackInHorizontalMode() {
+        XCTAssertTrue(send(#selector(NSResponder.moveRight(_:))))
         XCTAssertEqual(resultsView.selectedIndex, 1)
+        XCTAssertTrue(send(#selector(NSResponder.moveLeft(_:))))
+        XCTAssertEqual(resultsView.selectedIndex, 0)
+    }
+
+    func testUpDownArrowsDoNotNavigateInHorizontalMode() {
+        XCTAssertFalse(send(#selector(NSResponder.moveDown(_:))))
+        XCTAssertFalse(send(#selector(NSResponder.moveUp(_:))))
+        XCTAssertEqual(resultsView.selectedIndex, 0)
+    }
+
+    func testCtrlKeysDoNotNavigateInHorizontalMode() {
+        installNavigation()
+        XCTAssertNil(searchText.onMoveSelection, "Horizontal leaves ctrl+j/k/n/p to the field editor")
+
+        XCTAssertFalse(searchText.performKeyEquivalent(with: ctrlKey(kVK_ANSI_J)))
+        XCTAssertFalse(searchText.performKeyEquivalent(with: ctrlKey(kVK_ANSI_K)))
+        XCTAssertEqual(resultsView.selectedIndex, 0)
     }
 
     func testNavigationWithNoResultsDoesNotCrash() {
         type("zzzzzzzzzz")
 
-        XCTAssertTrue(send(#selector(NSResponder.moveRight(_:))))
+        XCTAssertFalse(send(#selector(NSResponder.moveDown(_:))))
         XCTAssertTrue(send(#selector(NSResponder.insertTab(_:))))
-        XCTAssertTrue(send(#selector(NSResponder.moveLeft(_:))))
-        XCTAssertTrue(send(#selector(NSResponder.insertBacktab(_:))))
         XCTAssertEqual(resultsView.selectedIndex, 0)
     }
 
     func testNavigationMovesSelectionHighlight() {
         let firstRect = resultsView.selectedRect
-        send(#selector(NSResponder.moveRight(_:)))
+        send(#selector(NSResponder.insertTab(_:)))
         XCTAssertEqual(resultsView.selectedIndex, 1)
         XCTAssertGreaterThan(resultsView.selectedRect.minX, firstRect.minX)
     }
@@ -233,7 +276,102 @@ final class SearchViewControllerCommandTests: XCTestCase {
     }
 
     func testUnhandledCommandReturnsFalse() {
-        XCTAssertFalse(send(#selector(NSResponder.moveUp(_:))))
+        XCTAssertFalse(send(#selector(NSResponder.moveDown(_:))))
         XCTAssertFalse(send(#selector(NSResponder.deleteBackward(_:))))
+    }
+
+}
+
+extension SearchViewControllerCommandTests {
+    // SwiftLint's type_body_length ignores extensions, so the vertical-layout
+    // tests live here to keep the class body under the limit.
+
+    // MARK: - Vertical navigation
+
+    func testCtrlJAndCtrlNMoveToNextResult() {
+        withListLayout(.vertical) {
+            installNavigation()
+
+            XCTAssertTrue(searchText.performKeyEquivalent(with: ctrlKey(kVK_ANSI_J)))
+            XCTAssertEqual(resultsView.selectedIndex, 1)
+            XCTAssertTrue(searchText.performKeyEquivalent(with: ctrlKey(kVK_ANSI_N)))
+            XCTAssertEqual(resultsView.selectedIndex, 2)
+        }
+    }
+
+    func testCtrlKAndCtrlPMoveToPreviousResultWrappingAround() {
+        withListLayout(.vertical) {
+            installNavigation()
+
+            XCTAssertTrue(searchText.performKeyEquivalent(with: ctrlKey(kVK_ANSI_K)))
+            XCTAssertEqual(resultsView.selectedIndex, 2)
+            XCTAssertTrue(searchText.performKeyEquivalent(with: ctrlKey(kVK_ANSI_P)))
+            XCTAssertEqual(resultsView.selectedIndex, 1)
+        }
+    }
+
+    func testUpDownArrowsNavigateInVerticalMode() {
+        withListLayout(.vertical) {
+            XCTAssertTrue(send(#selector(NSResponder.moveDown(_:))))
+            XCTAssertEqual(resultsView.selectedIndex, 1)
+            XCTAssertTrue(send(#selector(NSResponder.moveUp(_:))))
+            XCTAssertEqual(resultsView.selectedIndex, 0)
+        }
+    }
+
+    func testMoveDownWrapsToFirstItemInVerticalMode() {
+        withListLayout(.vertical) {
+            resultsView.selectedIndex = 2
+            XCTAssertTrue(send(#selector(NSResponder.moveDown(_:))))
+            XCTAssertEqual(resultsView.selectedIndex, 0)
+        }
+    }
+
+    func testArrowKeysDoNotNavigateInVerticalMode() {
+        withListLayout(.vertical) {
+            XCTAssertFalse(send(#selector(NSResponder.moveLeft(_:))))
+            XCTAssertFalse(send(#selector(NSResponder.moveRight(_:))))
+            XCTAssertEqual(resultsView.selectedIndex, 0)
+        }
+    }
+
+    func testTabIsSwallowedWithoutNavigatingInVerticalMode() {
+        withListLayout(.vertical) {
+            XCTAssertTrue(send(#selector(NSResponder.insertTab(_:))))
+            XCTAssertTrue(send(#selector(NSResponder.insertBacktab(_:))))
+            XCTAssertEqual(resultsView.selectedIndex, 0)
+        }
+    }
+
+    func testArrowsWithEmptyListAreSwallowedInVerticalMode() {
+        withListLayout(.vertical) {
+            type("zzzzzzzzzz")
+            XCTAssertTrue(resultsView.list.isEmpty)
+
+            XCTAssertTrue(send(#selector(NSResponder.moveDown(_:))))
+            XCTAssertTrue(send(#selector(NSResponder.moveUp(_:))))
+            XCTAssertEqual(resultsView.selectedIndex, 0)
+        }
+    }
+
+    func testCtrlNavigationWithNoResultsDoesNotCrash() {
+        withListLayout(.vertical) {
+            installNavigation()
+            type("zzzzzzzzzz")
+            XCTAssertTrue(resultsView.list.isEmpty)
+
+            XCTAssertTrue(searchText.performKeyEquivalent(with: ctrlKey(kVK_ANSI_J)))
+            XCTAssertTrue(searchText.performKeyEquivalent(with: ctrlKey(kVK_ANSI_N)))
+            XCTAssertTrue(searchText.performKeyEquivalent(with: ctrlKey(kVK_ANSI_K)))
+            XCTAssertTrue(searchText.performKeyEquivalent(with: ctrlKey(kVK_ANSI_P)))
+            XCTAssertEqual(resultsView.selectedIndex, 0)
+        }
+    }
+
+    func testCtrlKeysFallThroughWithoutNavigationHandler() {
+        // No handler installed (InputField's contract; the app installs one in vertical
+        // mode via applyLayout), so ctrl+j keeps its editing meaning.
+        XCTAssertFalse(searchText.performKeyEquivalent(with: ctrlKey(kVK_ANSI_J)))
+        XCTAssertFalse(searchText.performKeyEquivalent(with: ctrlKey(kVK_ANSI_K)))
     }
 }

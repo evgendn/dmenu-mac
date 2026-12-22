@@ -30,6 +30,12 @@ struct AppearanceSettingsView: View {
                     }
                 }
 
+                Picker("Layout", selection: $model.listLayout) {
+                    ForEach(ListLayout.allCases, id: \.self) { layout in
+                        Text(layout.title).tag(layout)
+                    }
+                }
+
                 Picker("Screen", selection: $model.screenSelection) {
                     ForEach(ScreenSelection.allCases, id: \.self) { selection in
                         Text(selection.title).tag(selection)

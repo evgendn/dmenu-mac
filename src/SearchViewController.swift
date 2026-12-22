@@ -34,6 +34,11 @@ class SearchViewController: NSViewController, NSTextFieldDelegate, NSWindowDeleg
     var monitorOverride: Int?
     private let appearanceManager = AppearanceManager.shared
 
+    /// Result rows shown before the vertical list scrolls instead of the window growing.
+    static let maxVisibleRows = 8
+
+    private var listLayout: ListLayout { appearanceManager.listLayout }
+
     deinit {
         DistributedNotificationCenter.default.removeObserver(self)
         NotificationCenter.default.removeObserver(self)
@@ -102,6 +107,7 @@ class SearchViewController: NSViewController, NSTextFieldDelegate, NSWindowDeleg
     }
 
     @objc func appearanceSettingsChanged(sender: NSNotification) {
+        applyLayout()
         updateColors()
         updateFonts()
         updatePosition()
@@ -159,12 +165,73 @@ class SearchViewController: NSViewController, NSTextFieldDelegate, NSWindowDeleg
     }
 
     @objc func resumeApp() {
+        applyLayout()
         updatePosition()
         updateColors()
         updateFonts()
 
         view.window?.makeKeyAndOrderFront(nil)
         view.window?.makeFirstResponder(searchText)
+    }
+
+    /// Re-lays-out field, results, and window for the current list layout: frames, window
+    /// height, and which navigation keys the field intercepts.
+    private func applyLayout() {
+        guard isViewLoaded else { return }
+        let vertical = listLayout == .vertical
+        searchText.translatesAutoresizingMaskIntoConstraints = true
+        resultsText.enclosingScrollView?.translatesAutoresizingMaskIntoConstraints = true
+
+        updateWindowHeight()
+        layoutContent(vertical: vertical)
+        searchText.onMoveSelection = navigationHandler()
+    }
+
+    /// Positions field and results for the current layout: horizontal keeps the storyboard
+    /// geometry (field left, results beside it), vertical stacks the field above the list.
+    private func layoutContent(vertical: Bool) {
+        let width = view.bounds.width
+        let height = view.bounds.height
+        let rowHeight = ResultsView.rowHeight
+        if vertical {
+            searchText.frame = NSRect(x: 10, y: height - rowHeight, width: width - 20, height: rowHeight)
+            resultsText.enclosingScrollView?.frame =
+                NSRect(x: 10, y: 0, width: width - 20, height: height - rowHeight)
+        } else {
+            searchText.frame = NSRect(x: 10, y: 0, width: 150, height: rowHeight)
+            resultsText.enclosingScrollView?.frame = NSRect(x: 174, y: 0, width: width - 174, height: rowHeight)
+        }
+    }
+
+    override func viewDidLayout() {
+        super.viewDidLayout()
+        layoutContent(vertical: listLayout == .vertical)
+        // On first show the window attaches after viewDidLoad, so sync its height with the
+        // results here; repeated calls settle because the height depends only on the list.
+        updateResultsHeight()
+    }
+
+    /// Sets the window height: the fixed bar in horizontal mode, the field row plus result
+    /// rows (capped) in vertical mode, so long lists scroll instead of growing forever.
+    private func updateWindowHeight() {
+        guard let window = view.window else { return }
+        let height = listLayout == .vertical
+            ? Self.verticalContentHeight(rows: resultsText.list.isEmpty ? 1 : resultsText.list.count)
+            : ResultsView.rowHeight
+        window.setContentSize(NSSize(width: window.frame.width, height: height))
+    }
+
+    /// Vertical mode only: re-anchor the window after the results changed its height.
+    /// The isViewLoaded check keeps `view.window` from loading the view prematurely.
+    private func updateResultsHeight() {
+        guard isViewLoaded, listLayout == .vertical else { return }
+        updateWindowHeight()
+        updatePosition()
+    }
+
+    /// Window content height in vertical mode: the field row plus the result rows, capped.
+    static func verticalContentHeight(rows: Int) -> CGFloat {
+        ResultsView.rowHeight * (CGFloat(min(rows, maxVisibleRows)) + 1)
     }
 
     @objc func windowDidResignKey(_ notification: Notification) {
@@ -190,24 +257,33 @@ class SearchViewController: NSViewController, NSTextFieldDelegate, NSWindowDeleg
         } else {
             self.resultsText.clear()
         }
+        updateResultsHeight()
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
-        let movingLeft: Bool =
-            commandSelector == #selector(moveLeft(_:)) ||
-            commandSelector == #selector(insertBacktab(_:))
-        let movingRight: Bool =
-            commandSelector == #selector(moveRight(_:)) ||
-            commandSelector == #selector(insertTab(_:))
+        // Horizontal keeps the original dmenu mapping: Tab/→ next, Shift-Tab/← previous;
+        // ↑/↓ fall through to the field. Vertical navigates with ↑/↓ plus ctrl+j/k/n/p
+        // (the field's handler), and swallows Tab so it neither beeps nor inserts one.
+        let isTabKey = commandSelector == #selector(insertTab(_:))
+            || commandSelector == #selector(insertBacktab(_:))
+        let movingNext: Bool
+        let movingPrev: Bool
+        if listLayout == .horizontal {
+            movingNext = commandSelector == #selector(moveRight(_:)) || commandSelector == #selector(insertTab(_:))
+            movingPrev = commandSelector == #selector(moveLeft(_:)) || commandSelector == #selector(insertBacktab(_:))
+        } else {
+            if isTabKey { return true }
+            movingNext = commandSelector == #selector(moveDown(_:))
+            movingPrev = commandSelector == #selector(moveUp(_:))
+        }
 
-        if (movingLeft || movingRight) && resultsText.list.isEmpty {
+        if (movingNext || movingPrev) && resultsText.list.isEmpty {
             return true
-        } else if movingLeft {
-            resultsText.selectedIndex = resultsText.selectedIndex == 0 ?
-                resultsText.list.count - 1 : resultsText.selectedIndex - 1
+        } else if movingPrev {
+            moveSelection(next: false)
             return true
-        } else if movingRight {
-            resultsText.selectedIndex = (resultsText.selectedIndex + 1) % resultsText.list.count
+        } else if movingNext {
+            moveSelection(next: true)
             return true
         } else if ItemAction.isSubmit(commandSelector, event: NSApp.currentEvent) {
             let modifiers = NSApp.currentEvent?.modifierFlags ?? []
@@ -255,6 +331,7 @@ class SearchViewController: NSViewController, NSTextFieldDelegate, NSWindowDeleg
         self.searchText.stringValue = promptValue
         // Use SearchService for consistent sorting (search with empty query returns sorted list)
         self.resultsText.list = searchService?.search(query: "") ?? []
+        updateResultsHeight()
     }
 
     func closeApp() {
@@ -266,6 +343,30 @@ class SearchViewController: NSViewController, NSTextFieldDelegate, NSWindowDeleg
             }
         } else if promptValue == "" {
             view.window?.orderOut(nil)
+        }
+    }
+}
+
+// SwiftLint's type_body_length ignores extensions, so the navigation helpers live here
+// to keep the class body under the limit.
+extension SearchViewController {
+    // MARK: - Selection navigation
+
+    /// Field handler for ctrl+j/k/n/p: vertical navigates the selection, horizontal leaves
+    /// it nil so those keys keep their editing meaning.
+    func navigationHandler() -> ((Bool) -> Void)? {
+        guard listLayout == .vertical else { return nil }
+        return { [weak self] next in self?.moveSelection(next: next) }
+    }
+
+    /// Moves the selection to the next or previous result, wrapping around at the ends.
+    func moveSelection(next: Bool) {
+        guard !resultsText.list.isEmpty else { return }
+        if next {
+            resultsText.selectedIndex = (resultsText.selectedIndex + 1) % resultsText.list.count
+        } else {
+            resultsText.selectedIndex = resultsText.selectedIndex == 0 ?
+                resultsText.list.count - 1 : resultsText.selectedIndex - 1
         }
     }
 }

@@ -48,6 +48,11 @@ final class AppearanceSettingsModel: NSObject, ObservableObject {
         set { update { manager.screenSelection = newValue } }
     }
 
+    var listLayout: ListLayout {
+        get { manager.listLayout }
+        set { update { manager.listLayout = newValue } }
+    }
+
     var windowOpacity: Double {
         get { Double(manager.windowOpacity) }
         set { update { manager.windowOpacity = CGFloat(newValue) } }

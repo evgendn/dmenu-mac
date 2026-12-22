@@ -3,19 +3,40 @@ import XCTest
 
 final class ResultsViewTests: XCTestCase {
     var view: ResultsView!
+    private var snapshot: AppearanceDefaultsSnapshot!
 
     override func setUp() {
         super.setUp()
+        snapshot = AppearanceDefaultsSnapshot()
+        AppearanceDefaultsSnapshot.clear()
+        // The geometry tests below assume the horizontal row layout.
+        AppearanceManager.shared.listLayout = .horizontal
         view = ResultsView(frame: NSRect(x: 0, y: 0, width: 400, height: 30))
     }
 
     override func tearDown() {
         view = nil
+        snapshot.restore()
         super.tearDown()
     }
 
     private func items(_ names: String...) -> [ListItem] {
         names.map { ListItem(name: $0, data: nil) }
+    }
+
+    private func withListLayout(_ layout: ListLayout, _ body: () -> Void) {
+        let defaults = AppearanceManager.appDefaults
+        let key = UserDefaults.AppearanceKeys.listLayout
+        let saved = defaults.object(forKey: key)
+        defer {
+            if let saved = saved {
+                defaults.set(saved, forKey: key)
+            } else {
+                defaults.removeObject(forKey: key)
+            }
+        }
+        AppearanceManager.shared.listLayout = layout
+        body()
     }
 
     // MARK: - list
@@ -210,7 +231,7 @@ final class ResultsViewTests: XCTestCase {
             // "x" leaves the next item at a fractional offset.
             view.list = [ListItem(name: "x", data: nil), ListItem(name: "Calculator", data: appURL)]
             view.selectedIndex = 1
-            let rect = view.iconRect(at: view.selectedRect.minX + view.rectFillPadding)
+            let rect = view.iconRect(at: 1)
 
             for edge in [rect.minX, rect.minY, rect.maxX, rect.maxY] {
                 XCTAssertEqual(edge * scale, (edge * scale).rounded(), accuracy: 0.0001)
@@ -294,5 +315,85 @@ final class ResultsViewTests: XCTestCase {
         image.lockFocus()
         view.draw(view.bounds)
         image.unlockFocus()
+    }
+}
+
+extension ResultsViewTests {
+    // SwiftLint's type_body_length ignores extensions, so the vertical-layout
+    // tests live here to keep the class body under the limit.
+
+    // MARK: - Vertical layout
+
+    func testVerticalLayoutStacksRowsWithoutGrowingWidth() {
+        withListLayout(.vertical) {
+            let widthBefore = view.frame.width
+            view.list = items("a", "b", "c")
+
+            XCTAssertEqual(view.frame.width, widthBefore, accuracy: 0.0001,
+                           "A standalone view has no clip to span")
+            XCTAssertEqual(view.frame.height, 3 * ResultsView.rowHeight, accuracy: 0.0001)
+        }
+    }
+
+    func testVerticalDocumentGrowsWithEveryItem() {
+        withListLayout(.vertical) {
+            view.list = items("a", "b", "c", "d", "e", "f", "g", "h", "i", "j")
+            XCTAssertEqual(view.frame.height, 10 * ResultsView.rowHeight, accuracy: 0.0001,
+                           "The cap applies to the window, not the document")
+        }
+    }
+
+    func testVerticalSelectedRectMovesDownOneRow() {
+        withListLayout(.vertical) {
+            view.list = items("a", "b", "c")
+            let firstRect = view.selectedRect
+            view.selectedIndex = 1
+            let secondRect = view.selectedRect
+
+            XCTAssertEqual(firstRect.minY, 0, accuracy: 0.0001, "Row 0 sits at the top (flipped)")
+            XCTAssertEqual(secondRect.minY, ResultsView.rowHeight, accuracy: 0.0001)
+            XCTAssertEqual(secondRect.maxY, 2 * ResultsView.rowHeight, accuracy: 0.0001)
+            XCTAssertEqual(secondRect.width, view.bounds.width - 2 * view.rectFillPadding, accuracy: 0.0001)
+        }
+    }
+
+    func testVerticalVisibleRangeCoversIntersectingRows() {
+        withListLayout(.vertical) {
+            view.list = items("a", "b", "c", "d", "e")
+
+            XCTAssertEqual(view.visibleRange(in: NSRect(x: 0, y: ResultsView.rowHeight,
+                                                        width: 100, height: ResultsView.rowHeight)), 1 ..< 2)
+            // A rect straddling a row edge covers both rows; touching edges don't count.
+            XCTAssertEqual(view.visibleRange(in: NSRect(x: 0, y: ResultsView.rowHeight - 5,
+                                                        width: 100, height: 10)), 0 ..< 2)
+            XCTAssertTrue(view.visibleRange(in: NSRect(x: 0, y: 5 * ResultsView.rowHeight,
+                                                      width: 100, height: 10)).isEmpty,
+                          "Past the last row nothing is visible")
+        }
+    }
+
+    func testInvalidateLayoutReReadsListLayout() {
+        view.list = items("a", "b")
+        let horizontalHeight = view.frame.height
+
+        withListLayout(.vertical) {
+            view.invalidateLayout()
+            XCTAssertEqual(view.frame.height, 2 * ResultsView.rowHeight, accuracy: 0.0001)
+        }
+    }
+
+    func testHorizontalLayoutDoesNotKeepStaleVerticalHeight() {
+        let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 400, height: 30))
+        scroll.borderType = .noBorder
+        scroll.documentView = view
+
+        withListLayout(.vertical) {
+            view.list = items("a", "b", "c")
+            XCTAssertEqual(view.frame.height, 3 * ResultsView.rowHeight, accuracy: 0.0001)
+        }
+
+        // Back to horizontal: the bar height is the clip's, not the stale multi-row one.
+        view.invalidateLayout()
+        XCTAssertEqual(view.frame.height, 30, accuracy: 0.0001)
     }
 }

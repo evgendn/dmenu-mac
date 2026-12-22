@@ -33,12 +33,14 @@ final class AppearanceSettingsModelTests: XCTestCase {
         manager.windowOpacity = 0.75
         manager.fontSize = 18
         manager.windowPosition = .bottom
+        manager.listLayout = .horizontal
 
         XCTAssertEqual(model.windowOpacity, 0.75, accuracy: 0.0001)
         XCTAssertEqual(model.opacityText, "75%")
         XCTAssertEqual(model.fontSize, 18, accuracy: 0.0001)
         XCTAssertEqual(model.fontSizeText, "18 pt")
         XCTAssertEqual(model.windowPosition, .bottom)
+        XCTAssertEqual(model.listLayout, .horizontal)
     }
 
     func testOpacityTextRoundsInsteadOfTruncating() {
@@ -66,6 +68,14 @@ final class AppearanceSettingsModelTests: XCTestCase {
         wait(for: [notified], timeout: 1.0)
 
         XCTAssertEqual(AppearanceManager.shared.screenSelection, .primary)
+    }
+
+    func testChangingListLayoutStoresItAndNotifies() {
+        let notified = expectation(forNotification: .appearanceSettingsChanged, object: nil)
+        model.listLayout = .horizontal
+        wait(for: [notified], timeout: 1.0)
+
+        XCTAssertEqual(AppearanceManager.shared.listLayout, .horizontal)
     }
 
     func testChangingOpacityStoresItAndNotifies() {
@@ -129,8 +139,9 @@ final class AppearanceSettingsModelTests: XCTestCase {
         model.windowOpacity = 0.5
         model.fontSize = 14
         model.windowPosition = .bottom
+        model.listLayout = .horizontal
 
-        XCTAssertEqual(published, 3)
+        XCTAssertEqual(published, 4)
     }
 
     // MARK: - Reset
@@ -142,12 +153,14 @@ final class AppearanceSettingsModelTests: XCTestCase {
         manager.windowPosition = .bottom
         manager.screenSelection = .mouse
         manager.showIcons = true
+        manager.listLayout = .horizontal
 
         let notified = expectation(forNotification: .appearanceSettingsChanged, object: nil)
         model.resetToDefaults()
         wait(for: [notified], timeout: 1.0)
 
         XCTAssertFalse(model.showIcons)
+        XCTAssertEqual(model.listLayout, .vertical)
 
         XCTAssertEqual(manager.windowOpacity, 0.6, accuracy: 0.0001)
         XCTAssertEqual(model.opacityText, "60%")

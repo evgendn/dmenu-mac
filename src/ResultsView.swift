@@ -16,14 +16,23 @@
 
 import Cocoa
 
-/// Draws results as a single horizontal row. Text is measured once per list/font change
-/// (`layoutItems`), so `draw` only paints the items intersecting the dirty rect.
+/// Draws results as a single horizontal row (dmenu-style) or one row per result
+/// (Spotlight-style), following the Appearance list layout setting. Text is measured once
+/// per list/font change (`layoutItems`), so `draw` only paints the items intersecting
+/// the dirty rect.
 class ResultsView: NSView {
     let rectFillPadding: CGFloat = 5
     let itemSpacing: CGFloat = 10
     let iconSpacing: CGFloat = 4
+    /// Height of one result row in vertical mode; the horizontal bar is the same height.
+    static let rowHeight: CGFloat = 31
     private let appearanceManager = AppearanceManager.shared
     private(set) var resultsList: [ListItem] = []
+
+    private var isVerticalLayout: Bool { appearanceManager.listLayout == .vertical }
+
+    /// Vertical rows stack top-down, so the view flips; horizontal keeps default coordinates.
+    override var isFlipped: Bool { isVerticalLayout }
 
     /// Items actually drawn: the list, or a placeholder when empty.
     private var drawList: [ListItem] = []
@@ -124,8 +133,17 @@ class ResultsView: NSView {
             textX += itemSpacing + size.width
         }
 
-        // Trailing padding mirrors the leading one instead of leaving a full item gap.
-        setFrameSize(NSSize(width: textX - itemSpacing + rectFillPadding, height: frame.height))
+        if isVerticalLayout {
+            // One row per item; the document spans the clip's width and grows with the rows.
+            let width = enclosingScrollView?.contentView.bounds.width ?? frame.width
+            setFrameSize(NSSize(width: width, height: CGFloat(drawList.count) * Self.rowHeight))
+        } else {
+            // Trailing padding mirrors the leading one instead of leaving a full item gap.
+            // The height comes from the clip, not the inherited frame: a vertical session
+            // would otherwise leave a stale multi-row height behind after switching back.
+            let height = enclosingScrollView?.contentView.bounds.height ?? frame.height
+            setFrameSize(NSSize(width: textX - itemSpacing + rectFillPadding, height: height))
+        }
         needsDisplay = true
         scrollToVisible(selectedRect)
     }
@@ -133,6 +151,10 @@ class ResultsView: NSView {
     /// Icon (if any) plus text of one item.
     private func contentRect(at index: Int) -> NSRect {
         let size = itemSizes[index]
+        if isVerticalLayout {
+            let originY = CGFloat(index) * Self.rowHeight + (Self.rowHeight - size.height) / 2
+            return NSRect(x: rectFillPadding, y: originY, width: size.width, height: size.height)
+        }
         return NSRect(x: itemOffsets[index], y: (bounds.height - size.height) / 2,
                       width: size.width, height: size.height)
     }
@@ -141,6 +163,12 @@ class ResultsView: NSView {
         guard index >= 0, index < itemSizes.count else {
             return NSRect()
         }
+        if isVerticalLayout {
+            // The whole row highlights, Spotlight-style; neighbouring rows touch, so the
+            // culling below stays unambiguous.
+            return NSRect(x: rectFillPadding, y: CGFloat(index) * Self.rowHeight,
+                          width: bounds.width - 2 * rectFillPadding, height: Self.rowHeight)
+        }
         return contentRect(at: index).insetBy(dx: -rectFillPadding, dy: -rectFillPadding)
     }
 
@@ -148,6 +176,13 @@ class ResultsView: NSView {
     /// as neighbouring highlights share an edge). Offsets are sorted, so the first candidate
     /// is found by binary search and the scan stops past the right edge.
     func visibleRange(in rect: NSRect) -> Range<Int> {
+        if isVerticalLayout {
+            // Fixed-height rows: the rows overlapping `rect` vertically (top-down, flipped).
+            let first = max(0, Int((rect.minY / Self.rowHeight).rounded(.down)))
+            let end = min(drawList.count, Int((rect.maxY / Self.rowHeight).rounded(.up)))
+            return first ..< max(first, end)
+        }
+
         var low = 0
         var high = itemSizes.count
         while low < high {
@@ -166,10 +201,15 @@ class ResultsView: NSView {
         return low ..< end
     }
 
-    /// Text offsets are fractional, and an icon straddling device pixels gets resampled
-    /// and looks soft, so snap it to the backing grid. Text keeps its subpixel position.
-    func iconRect(at originX: CGFloat) -> NSRect {
-        let rect = NSRect(x: originX, y: (bounds.height - iconSide) / 2, width: iconSide, height: iconSide)
+    /// Icon of the item at `index`. Text offsets are fractional, and an icon straddling
+    /// device pixels gets resampled and looks soft, so snap it to the backing grid. Text
+    /// keeps its subpixel position.
+    func iconRect(at index: Int) -> NSRect {
+        let originX = isVerticalLayout ? rectFillPadding : itemOffsets[index]
+        let originY = isVerticalLayout
+            ? CGFloat(index) * Self.rowHeight + (Self.rowHeight - iconSide) / 2
+            : (bounds.height - iconSide) / 2
+        let rect = NSRect(x: originX, y: originY, width: iconSide, height: iconSide)
         return backingAlignedRect(rect, options: .alignAllEdgesNearest)
     }
 
@@ -189,7 +229,7 @@ class ResultsView: NSView {
 
             var textRect = contentRect(at: i)
             if let iconURL = itemIconURLs[i] {
-                IconCache.shared.icon(for: iconURL).draw(in: iconRect(at: textRect.minX), from: .zero,
+                IconCache.shared.icon(for: iconURL).draw(in: iconRect(at: i), from: .zero,
                                                         operation: .sourceOver, fraction: 1,
                                                         respectFlipped: true, hints: nil)
                 textRect.origin.x += iconSide + iconSpacing

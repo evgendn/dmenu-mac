@@ -45,8 +45,10 @@ Tip: dmenu-mac is best paired with Spotlight's shortcut turned off (System Setti
 | Key | Action |
 | --- | --- |
 | **⌘ Space** | Show the launcher (configurable) |
-| **Tab** / **→** | Move to the next result |
-| **Shift Tab** / **←** | Move to the previous result |
+| **Tab** / **→** | Move to the next result (horizontal layout) |
+| **Shift Tab** / **←** | Move to the previous result (horizontal layout) |
+| **↑** / **↓** | Move to the next/previous result (vertical layout) |
+| **Ctrl J** / **Ctrl N**, **Ctrl K** / **Ctrl P** | Move to the next/previous result (vertical layout) |
 | **Enter** | Open the selected result, or run what you typed when nothing matches |
 | **Shift Enter** | Run what you typed even if there are matches |
 | **⌘ Enter** | Reveal the selected app, pane, or program in Finder |
@@ -116,7 +118,7 @@ Open Settings with **⌘ ,** while the launcher is up, or from the menu bar icon
 - **General**: the global hotkey, **Launch at login**, and the terminal setup described above.
 - **Aliases**: short keywords for items in the list (see above).
 - **Shortcuts**: the search keywords described above. **Restore Defaults** brings back the built-in set.
-- **Appearance**: window position (top, bottom, or center — always below the menu bar and above a bottom Dock; the centered window is about 1/3 of the screen width, Spotlight-style), which screen it appears on (the one with the active window, the one with the mouse pointer, or the primary screen), opacity, **Show icons** (app and System Settings icons next to their names, off by default), colors for the text, selection, and background, and the font and its size. **Reset to Defaults** undoes it all.
+- **Appearance**: window position (top, bottom, or center — always below the menu bar and above a bottom Dock; the centered window is about 1/3 of the screen width, Spotlight-style), the list **Layout** — **Horizontal** keeps the dmenu look with results beside the field and Tab/→ + Shift-Tab/← navigation, **Vertical** (the default) shows Spotlight-style rows with ↑/↓ + Ctrl J/K/N/P navigation and a window that grows with the results before scrolling — which screen it appears on (the one with the active window, the one with the mouse pointer, or the primary screen), opacity, **Show icons** (app and System Settings icons next to their names, off by default), colors for the text, selection, and background, and the font and its size. **Reset to Defaults** undoes it all.
 
 The menu bar icon also lets you show the launcher, run the setup again, and quit.
 

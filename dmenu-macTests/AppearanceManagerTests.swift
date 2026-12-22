@@ -13,7 +13,8 @@ struct AppearanceDefaultsSnapshot {
         UserDefaults.AppearanceKeys.fontSize,
         UserDefaults.AppearanceKeys.windowPosition,
         UserDefaults.AppearanceKeys.screenSelection,
-        UserDefaults.AppearanceKeys.showIcons
+        UserDefaults.AppearanceKeys.showIcons,
+        UserDefaults.AppearanceKeys.listLayout
     ]
 
     private let saved: [String: Any]
@@ -162,6 +163,20 @@ final class AppearanceManagerTests: XCTestCase {
         XCTAssertTrue(AppearanceManager().showIcons)
     }
 
+    func testListLayoutDefaultsToVertical() {
+        XCTAssertEqual(manager.listLayout, .vertical)
+    }
+
+    func testListLayoutRoundTrip() {
+        manager.listLayout = .horizontal
+        XCTAssertEqual(AppearanceManager().listLayout, .horizontal)
+    }
+
+    func testUnknownListLayoutFallsBackToDefault() {
+        AppearanceManager.appDefaults.set("diagonal", forKey: UserDefaults.AppearanceKeys.listLayout)
+        XCTAssertEqual(manager.listLayout, .vertical)
+    }
+
     // MARK: - currentFont
 
     func testCurrentFontUsesSystemFontByDefault() {
@@ -200,6 +215,7 @@ final class AppearanceManagerTests: XCTestCase {
         manager.windowPosition = .bottom
         manager.screenSelection = .primary
         manager.showIcons = true
+        manager.listLayout = .horizontal
 
         manager.resetToDefaults()
 
@@ -213,6 +229,7 @@ final class AppearanceManagerTests: XCTestCase {
         XCTAssertEqual(manager.windowPosition, .center)
         XCTAssertEqual(manager.screenSelection, .activeWindow)
         XCTAssertFalse(manager.showIcons)
+        XCTAssertEqual(manager.listLayout, .vertical)
     }
 
     // MARK: - Keys and notifications
