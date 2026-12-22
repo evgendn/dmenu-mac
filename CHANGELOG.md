@@ -4,8 +4,15 @@ Notable changes to dmenu-mac, for people who use it. Every GitHub release also l
 
 ## Unreleased
 
+### Added
+
+- **Layout** setting in Settings → Appearance: results as a vertical Spotlight-style list (navigate with ↑/↓ or Ctrl J/K/N/P, vertical by default) or the classic horizontal dmenu row (Tab/→).
+- **Center** window position, now the default: the panel opens centered at about a third of the screen width instead of spanning the screen. Top and bottom positions still available.
+
 ### Changed
 
+- The search panel got a native macOS look: blurred vibrancy background, continuous rounded corners, hairline border, soft shadow and rounded selection highlight; the Settings window switches to the current single-row chrome.
+- Hotkey recording works on macOS 26+ (KeyboardShortcuts package upgraded to 3.x).
 - Fuzzy search tolerates typos: a missing, extra, or mistyped letter still finds the app, so `safri` opens Safari.
 - Usage history weighs more in ranking: among comparably good matches, the one you open most often comes first.
 
