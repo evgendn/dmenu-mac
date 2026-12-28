@@ -48,6 +48,9 @@ class AppListProvider: ListProvider {
 
     private var appList = [ListItem]()
     private let appListQueue = DispatchQueue(label: "com.dmenu-mac.applist", attributes: .concurrent)
+    /// Coalesces bursts of file events, e.g. login items touching /Applications at boot, into
+    /// one rescan instead of rescanning synchronously on every event.
+    private var pendingUpdate: DispatchWorkItem?
 
     init() {
         let applicationDir = NSSearchPathForDirectoriesInDomains(
@@ -82,12 +85,23 @@ class AppListProvider: ListProvider {
 
     func initFileWatch(_ dirs: [String]) {
         let filewatcher = FileWatcher(dirs)
-        filewatcher.callback = {_ in
+        filewatcher.callback = { [weak self] _ in
             // An updated or reinstalled app may come with a new icon.
             IconCache.shared.removeAll()
-            self.updateAppList()
+            self?.scheduleUpdate()
         }
         filewatcher.start()
+    }
+
+    /// Debounces rescans and runs the scan off the main thread, so a burst of events
+    /// (login items, Spotlight, Dock at boot) can't pin the main run loop.
+    private func scheduleUpdate() {
+        pendingUpdate?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            self?.updateAppList()
+        }
+        pendingUpdate = work
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 0.5, execute: work)
     }
 
     func updateAppList() {
