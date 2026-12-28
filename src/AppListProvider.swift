@@ -86,8 +86,6 @@ class AppListProvider: ListProvider {
     func initFileWatch(_ dirs: [String]) {
         let filewatcher = FileWatcher(dirs)
         filewatcher.callback = { [weak self] _ in
-            // An updated or reinstalled app may come with a new icon.
-            IconCache.shared.removeAll()
             self?.scheduleUpdate()
         }
         filewatcher.start()
@@ -98,6 +96,9 @@ class AppListProvider: ListProvider {
     private func scheduleUpdate() {
         pendingUpdate?.cancel()
         let work = DispatchWorkItem { [weak self] in
+            // An updated or reinstalled app may come with a new icon; clear once
+            // per rescan, not per event.
+            IconCache.shared.removeAll()
             self?.updateAppList()
         }
         pendingUpdate = work

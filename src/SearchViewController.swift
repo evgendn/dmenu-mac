@@ -111,7 +111,11 @@ class SearchViewController: NSViewController, NSTextFieldDelegate, NSWindowDeleg
         }
 
         clearFields()
-        resumeApp()
+        // As a login item the launcher waits for the hotkey; only one-shot runs
+        // (shell, pipe, --exit) show the window immediately.
+        if !(getppid() == 1 && !exitOnClose && !(listProvider is PipeListProvider)) {
+            resumeApp()
+        }
     }
 
     @objc func interfaceModeChanged(sender: NSNotification) {
