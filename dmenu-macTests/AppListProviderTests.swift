@@ -151,6 +151,22 @@ final class AppListProviderTests: XCTestCase {
                       "Should find Displays.prefPane in /System/Library/PreferencePanes")
     }
 
+    func testGetAppListStopsAfterTwoPlainDirectoryLevels() throws {
+        // Bundles live at most two plain folders deep (Utilities, Racket v8.13/lib);
+        // deeper plain trees, e.g. /nix/store, must not be crawled.
+        let fileManager = FileManager.default
+        let tmp = fileManager.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? fileManager.removeItem(at: tmp) }
+        try fileManager.createDirectory(at: tmp.appendingPathComponent("a/b/c/Deep.app"),
+                                        withIntermediateDirectories: true)
+        try fileManager.createDirectory(at: tmp.appendingPathComponent("a/b/Shallow.app"),
+                                        withIntermediateDirectories: true)
+
+        let apps = provider.getAppList(tmp, recursive: true)
+
+        XCTAssertEqual(apps.map(\.lastPathComponent), ["Shallow.app"])
+    }
+
     func testGetAppListFindsPreferencePanes() throws {
         let fileManager = FileManager.default
         let tmp = fileManager.temporaryDirectory.appendingPathComponent(UUID().uuidString)

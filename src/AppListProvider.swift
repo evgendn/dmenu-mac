@@ -118,10 +118,14 @@ class AppListProvider: ListProvider {
 
     func getAppList(_ appDir: URL, recursive: Bool = true) -> [URL] {
         var visited = Set<String>()
-        return getAppList(appDir, recursive: recursive, visited: &visited)
+        return getAppList(appDir, recursive: recursive, depth: 0, visited: &visited)
     }
 
-    private func getAppList(_ appDir: URL, recursive: Bool, visited: inout Set<String>) -> [URL] {
+    /// /Applications is a flat list of bundles, not a PATH tree: a `.app` is a directory
+    /// full of files, so never descend into one. Plain folders only hold a container
+    /// (`Utilities`, `Racket v8.13/lib`, nix's symlinked `Nix Apps`), so descent stops
+    /// after two plain levels instead of crawling arbitrary trees like /nix/store.
+    private func getAppList(_ appDir: URL, recursive: Bool, depth: Int, visited: inout Set<String>) -> [URL] {
         var list = [URL]()
         let fileManager = FileManager.default
 
@@ -133,15 +137,15 @@ class AppListProvider: ListProvider {
         do {
             let subs = try fileManager.contentsOfDirectory(atPath: appDir.path)
 
-            for sub in subs {
+            for sub in subs where !sub.hasPrefix(".") {
                 let dir = appDir.appendingPathComponent(sub)
 
                 if AppListProvider.launchableExtensions.contains(dir.pathExtension) {
                     if AppListProvider.isLaunchable(dir) {
                         list.append(dir)
                     }
-                } else if recursive && isDirectory(dir) {
-                    list.append(contentsOf: getAppList(dir, recursive: true, visited: &visited))
+                } else if recursive && depth < 2 && isDirectory(dir) {
+                    list.append(contentsOf: getAppList(dir, recursive: true, depth: depth + 1, visited: &visited))
                 }
             }
         } catch {
